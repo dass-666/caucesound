@@ -560,15 +560,21 @@ OpResult Session::exportDaw (const std::string& outPath, const DawExportOptions&
             entries.push_back ({ "manifest.json", stage.path + "/manifest.json" });
 
             std::string readme =
-                "CAUCESOUND - Paquete para DAW\r\n=============================\r\n\r\n"
+                "CAUCESOUND - Paquete para DAW (Cauce Bridge 1.0)\r\n================================================\r\n\r\n"
                 "Cancion: " + p.name + "\r\nTempo: " + std::to_string (p.bpm).substr (0, std::to_string (p.bpm).find ('.') + 3) + " BPM   Compas: "
                 + std::to_string (p.beatsPerBar) + "/4   Frecuencia: " + std::to_string (p.sampleRate) + " Hz\r\n\r\n"
                 "Como usarlo (FL Studio, Reaper, Cubase, Ableton...):\r\n"
                 "1. Pon el tempo del proyecto del DAW en el valor de arriba.\r\n"
                 "2. Arrastra todos los WAV de la carpeta stems/ al inicio (compas 1). Todos empiezan en el mismo punto y duran lo mismo.\r\n"
-                "3. Si quieres cambiar notas o sonidos, importa midi/*.mid: cada pista lleva su nombre. La bateria va en el canal 10.\r\n"
+                "3. Si quieres cambiar notas o sonidos, importa midi/*.mid: cada pista lleva su nombre. La bateria va en el canal 10 con notas General MIDI (bombo 36, caja 38, palmas 39, charles cerrado 42 y abierto 46...). El manifest.json dice que pieza es cada nota (midi.tracks[].drumMap). Las piezas sin equivalente en General MIDI usan notas desde la 82.\r\n"
                 "4. mix/ contiene la mezcla tal como sonaba en CAUCESOUND, para comparar.\r\n"
                 "5. project/ contiene el proyecto original (.caucesound) para volver a abrirlo en CAUCESOUND.\r\n\r\n";
+            for (const auto& st : stems)
+                if (st.value ("role", std::string()) == "drumLane")
+                {
+                    readme += "stems/drums/ contiene cada pieza de la bateria por separado (sin efectos de pista). No las sumes a la mezcla: ya estan dentro del stem de la bateria.\r\n\r\n";
+                    break;
+                }
             readme += options.wet
                 ? "Modo: CON EFECTOS. Cada pista lleva sus efectos, su volumen y su panorama. Los efectos compartidos (buses) van en archivos aparte llamados retorno_*: no los quites o la mezcla perdera su reverb. Sumando todos los stems obtienes la mezcla (sin el volumen de master).\r\n"
                 : "Modo: SIN EFECTOS. Cada pista sale limpia, a 0 dB y centrada, para mezclar desde cero. manifest.json indica el volumen, el panorama y los efectos que tenia cada una.\r\n";

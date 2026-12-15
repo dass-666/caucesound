@@ -466,7 +466,12 @@ TEST (smf_export_round_trips_notes_tempo_names_and_expands_repeated_patterns)
     CHECK_MSG (r.value ("ok", false) && r.value ("notes", 0) == total, r.dump());
     std::string bytes;
     CHECK (readFile (f.dir + "/song.mid", bytes));
-    CHECK (std::vector<uint8_t> (bytes.begin(), bytes.end()) == smf.bytes);
+    // Desde Cauce Bridge, el comando exportMidi escribe la batería en General MIDI (el MIDI interno, 36 + carril, sigue
+    // disponible con writeSmf sin opciones y es lo que comprueba el resto de esta prueba).
+    const SmfOptions gmOptions;
+    const SmfExport smfGm = writeSmf (m, {}, &gmOptions);
+    CHECK (std::vector<uint8_t> (bytes.begin(), bytes.end()) == smfGm.bytes);
+    CHECK (smfGm.bytes != smf.bytes && smfGm.totalNotes == smf.totalNotes);
     CHECK (toJson (f.session.model()) == before);
     CHECK (! f.cmd ({ { "cmd", "exportMidi" }, { "path", "relativa.mid" } }).value ("ok", true));
 }
