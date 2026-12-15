@@ -353,6 +353,9 @@ def validate(path, reconstruct=True):
     rep.note("formato cauce-daw v%d · %s · %.2f BPM · %d/%d · %d Hz · %d frames" % (
         v, song.get("name"), song["bpm"], song.get("beatsPerBar", 4), 4, song["sampleRate"], song["frames"]))
 
+    for s_ in m["stems"]:
+        if not isinstance(s_, dict) or not isinstance(s_.get("name"), str) or not s_.get("name") or s_.get("role") not in ("track", "busReturn", "drumLane"):
+            rep.error("E-MANIFEST", "cada stem necesita name y un role conocido (track, busReturn, drumLane): %r" % (s_.get("file") if isinstance(s_, dict) else s_))
     # recursos: ruta segura, existencia, hash y tamaño
     listed = {"manifest.json"}
     wavs = {}

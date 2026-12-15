@@ -13,3 +13,4 @@ android/local.properties
 /.tmp
 /mcl_*
 /trk_*
+__pycache__/

@@ -25,7 +25,8 @@ jobs:
           ./build/cs_core_tests
       - name: Cauce Bridge (validador independiente y prueba de punta a punta)
         run: |
-          pip install --quiet mido numpy
+          sudo apt-get install -y --no-install-recommends libxml2-utils
+          pip install --quiet mido numpy rpp
           ctest --test-dir build -R 'bridge_' --output-on-failure
       - name: Pruebas del motor (ASan + UBSan)
         run: |

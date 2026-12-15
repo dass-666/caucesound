@@ -21,6 +21,13 @@ for templ in trap reggaeton hiphop; do
     "$CAUCE" daw "$WORK/$templ.caucesound" "$WORK/$templ-$mode.zip" $flags >/dev/null 2>&1 || { echo "FALLO: cauce daw $templ $mode"; fail=1; continue; }
     "$CAUCE" verify "$WORK/$templ-$mode.zip" | tail -1 || fail=1
     "$PY" -I "$HERE/cauce_bridge_validate.py" "$WORK/$templ-$mode.zip" --strict | tail -4 || { echo "FALLO: validador $templ $mode"; fail=1; }
+    # Conversión a REAPER y DAWproject desde el paquete real, y comprobación contra el esquema oficial de DAWproject.
+    "$PY" -I "$HERE/cauce_bridge_convert.py" "$WORK/$templ-$mode.zip" --reaper "$WORK/reaper-$templ-$mode" --dawproject "$WORK/$templ-$mode.dawproject" --drum-lanes | tail -2 || { echo "FALLO: conversión $templ $mode"; fail=1; }
+    if command -v xmllint >/dev/null 2>&1; then
+      rm -rf "$WORK/dp-$templ-$mode"; mkdir -p "$WORK/dp-$templ-$mode"
+      "$PY" -I -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2], members=['project.xml','metadata.xml'])" "$WORK/$templ-$mode.dawproject" "$WORK/dp-$templ-$mode"
+      xmllint --noout --schema "$HERE/third_party/dawproject/Project.xsd" "$WORK/dp-$templ-$mode/project.xml" || { echo "FALLO: project.xml no cumple Project.xsd"; fail=1; }
+    else echo "OMITIDA: xmllint no disponible (esquema DAWproject sin comprobar)"; fi
     "$PY" -I "$HERE/check_midi_external.py" "$WORK/$templ-$mode.zip"; rc=$?
     if [ $rc -eq 77 ]; then echo "OMITIDA: lector externo no disponible"; elif [ $rc -ne 0 ]; then echo "FALLO: MIDI externo $templ $mode"; fail=1; fi
   done

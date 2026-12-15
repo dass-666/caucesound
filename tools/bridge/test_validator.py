@@ -87,8 +87,8 @@ def good(version=2):
     m = {
         "format": "cauce-daw", "formatVersion": version, "generator": "test", "mode": "wet",
         "song": {"id": "p1", "name": "song", "bpm": BPM, "beatsPerBar": 4, "sampleRate": SR, "frames": FRAMES, "masterDb": 0.0},
-        "stems": [res("stems/01_Drums.wav", role="track", trackId="t1", bitDepth=16, frames=FRAMES, offsetFrames=0, inMix=True),
-                  res("stems/02_Keys.wav", role="track", trackId="t2", bitDepth=16, frames=FRAMES, offsetFrames=0, inMix=True)],
+        "stems": [res("stems/01_Drums.wav", role="track", name="Drums", trackId="t1", bitDepth=16, frames=FRAMES, offsetFrames=0, inMix=True),
+                  res("stems/02_Keys.wav", role="track", name="Keys", trackId="t2", bitDepth=16, frames=FRAMES, offsetFrames=0, inMix=True)],
         "mix": res("mix/song_mezcla.wav", role="mix", bitDepth=16, frames=FRAMES, masterDb=0.0),
         "midi": res("midi/song.mid", format=1, ticksPerQuarter=960, notes=2, tracks=[
             {"trackId": "t1", "name": "Drums", "smfTrack": 1, "channel": 10, "notes": 1, "drums": True, "drumMapping": "gm",
@@ -272,6 +272,14 @@ class ValidatorTests(unittest.TestCase):
         m["midi"]["tracks"][0]["drumMap"]["lanes"][2].update({"match": "unmapped", "gmNote": 60, "midiNote": 60})
         self.assertIn("E-GM", codes(run(files, m)))
 
+    def test_stems_need_name_and_a_known_role(self):
+        files, m = good()
+        del m["stems"][0]["name"]
+        self.assertIn("E-MANIFEST", codes(run(files, m)))
+        files, m = good()
+        m["stems"][1]["role"] = "inventado"
+        self.assertIn("E-MANIFEST", codes(run(files, m)))
+
     def test_unlisted_file_is_only_a_warning(self):
         files, m = good()
         files["notas.txt"] = b"extra"
@@ -283,7 +291,7 @@ class ValidatorTests(unittest.TestCase):
         files, m = good()
         files["stems/drums/01_Drums_Kick.wav"] = wav(value=300)
         r = {"file": "stems/drums/01_Drums_Kick.wav", "sha256": sha(files["stems/drums/01_Drums_Kick.wav"]), "bytes": len(files["stems/drums/01_Drums_Kick.wav"]),
-             "role": "drumLane", "bitDepth": 16, "frames": FRAMES, "offsetFrames": 0, "inMix": False, "excludeFromSum": True, "parentTrackId": "t1"}
+             "role": "drumLane", "name": "Drums - Kick", "bitDepth": 16, "frames": FRAMES, "offsetFrames": 0, "inMix": False, "excludeFromSum": True, "parentTrackId": "t1"}
         m["stems"].append(r)
         self.assertTrue(run(files, m).ok)
         r["inMix"] = True  # contaría dos veces en la suma
