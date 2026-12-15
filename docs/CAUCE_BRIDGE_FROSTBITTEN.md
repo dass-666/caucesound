@@ -4,8 +4,13 @@ Estado: **propuesta para revisar**. Escrito solo con lo que CAUCESOUND exporta h
 repositorio ni al servidor de FrostBitten, y no se ha modificado nada suyo. No se asume que FrostBitten tenga pistas
 MIDI, sampler ni soporte de DAWproject: **el primer objetivo es importar stems de audio**, todo lo demás es opcional.
 
-Referencia completa del formato: `docs/CAUCE_BRIDGE_SPEC.md`. Paquete real de ejemplo: `cauce-bridge-example.zip`
-(33 s, 140 BPM, 14 stems de audio, 5 pistas MIDI; generado con el motor de CAUCESOUND, sin material de terceros).
+Referencia completa del formato: `docs/CAUCE_BRIDGE_SPEC.md`. Dos paquetes de demostración generados con el motor de
+CAUCESOUND, sin material de terceros (33 s, 140 BPM, 4/4): **Lite** `cauce-bridge-lite-demo.zip` (45 MB, WAV 16 bits,
+6 stems + mezcla de referencia + MIDI; es el que debe usar para la primera prueba, también en iPhone) y **Full**
+`cauce-bridge-full-demo.zip` (144 MB, 24 bits, con las 8 piezas de batería por separado y el proyecto original).
+Hay un importador de referencia que hace exactamente lo de este documento: `tools/bridge/cauce_bridge_import.py`
+(ver `docs/BRIDGE_REFERENCE_IMPORTER.md`); si su importador y el nuestro difieren, el nuestro es el que hay que corregir
+o discutir. Notas para Safari/iPhone (memoria, formatos): `docs/BRIDGE_WEB_IPHONE_NOTES.md`.
 Validador sin dependencias: `tools/bridge/cauce_bridge_validate.py`.
 
 ## Lo mínimo que tiene que hacer FrostBitten (nivel 1)
@@ -167,7 +172,7 @@ validador) o con el ZIP de ejemplo.
 
 | # | Entrada | Resultado esperado de un importador |
 |---|---|---|
-| T1 | `cauce-bridge-example.zip` | Importa 6 pistas de audio (Drums, 808, Melodía, Pad, Solo AI, retorno Reverb), todas desde 0 s, duración 33.37 s a 140 BPM, 4/4 |
+| T1 | `cauce-bridge-lite-demo.zip` | Importa 6 pistas de audio (Drums, 808, Melodía, Pad, Solo AI, retorno Reverb), todas desde 0 s, duración 33.37 s a 140 BPM, 4/4 |
 | T2 | T1, comparar suma | Con los 6 stems sonando y sin la pista de mezcla suena igual que `mix/` (salvo −1 dB de master que solo lleva `mix/`) |
 | T3 | ZIP con un stem alterado | Rechazo por hash (`E-HASH`) |
 | T4 | ZIP con un stem de otra duración | Rechazo por desalineado (`E-ALIGN`) |
@@ -191,3 +196,15 @@ validador) o con el ZIP de ejemplo.
    en lugar de nuestro manifiesto? Hoy **no** se asume que lo soporte.
 7. ¿Cuánta memoria permite una pestaña en iPhone? (15 archivos de 33 s en float32 estéreo ocupan unos 190 MB decodificados.)
 8. ¿Quiere un importador de referencia en JavaScript escrito por nosotros? Tendría que revisarlo y alojarlo él.
+
+## 12. Resultado esperado del importador de referencia (medido)
+
+| Paquete | Pistas en la mezcla | Diferencia máxima vs `mix/` | Resultado |
+|---|---|---|---|
+| Lite (16 bits) | 6 (Drums, 808, Melodía, Pad, Reverb, Solo AI) | 2,0e-4 (tolerancia 9,9e-4; 1 LSB de 16 bits = 3,1e-5) | EQUIVALENTE |
+| Full (24 bits) | 6 (8 piezas de batería ignoradas) | 3,4e-7 | EQUIVALENTE |
+| Modo sin efectos (`dry`) | 5 (sin retorno) | no se exige | aproximada: faltan efectos |
+
+Reglas que un importador NO debe romper: no sumar `drumLane`; no volver a aplicar volumen/panorama si
+`volumeAndPanApplied` es `true`; sumar el retorno de efectos una sola vez; arrancar todo en el cuadro 0.
+**No verificado:** que FrostBitten (o Safari en iPhone) pueda decodificar estos archivos; ver las notas de iPhone.
