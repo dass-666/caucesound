@@ -9,6 +9,7 @@ add_library(cs_core STATIC
     src/Engine.cpp
     src/Midi.cpp
     src/Smf.cpp
+    src/DrumMap.cpp
     src/Hash.cpp
     src/SessionExport.cpp
     src/Processor.cpp

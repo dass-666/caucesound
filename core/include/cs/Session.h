@@ -45,6 +45,11 @@ struct DawExportOptions
     int bitDepth = 24;          // 16, 24 o 32 (float)
     bool includeMix = true;
     bool includeProject = true;
+    // Cauce Bridge: qué entra en el paquete.
+    bool includeStems = true;     // un WAV por pista (y retornos de bus en modo con efectos)
+    bool includeMidi = true;      // MIDI formato 1, con la batería en notas General MIDI
+    bool drumStems = false;       // además, un WAV por pieza de batería (kick, snare, hats...) sin efectos de pista
+    bool programChange = false;   // escribe un Program Change GM aproximado en las pistas melódicas (apagado: ver docs)
 };
 
 struct LoadReport

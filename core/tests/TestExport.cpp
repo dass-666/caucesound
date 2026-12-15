@@ -169,7 +169,7 @@ TEST (daw_export_wet_package_is_complete_aligned_hashed_and_stems_sum_to_the_mix
     const Package p = openPackage (out);
     CHECK (p.manifest.is_object());
     CHECK (p.has ("README.txt") && p.has ("manifest.json"));
-    CHECK (p.manifest.value ("format", std::string()) == "cauce-daw" && p.manifest.value ("formatVersion", 0) == 1);
+    CHECK (p.manifest.value ("format", std::string()) == "cauce-daw" && p.manifest.value ("formatVersion", 0) == 2);
     CHECK (p.manifest.value ("mode", std::string()) == "wet");
     for (const auto& e : p.entries)
     {

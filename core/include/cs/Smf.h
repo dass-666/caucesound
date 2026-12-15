@@ -16,6 +16,13 @@
 
 namespace cs
 {
+// Opciones de la exportación MIDI (Cauce Bridge). Sin opciones (nullptr) se escribe el MIDI interno de siempre.
+struct SmfOptions
+{
+    bool gmDrums = true;        // batería: carril -> nota General MIDI según la función de cada carril (ver DrumMap.h)
+    bool programChange = false; // escribe un Program Change GM aproximado en las pistas con sugerencia (apagado por defecto)
+};
+
 struct SmfTrackInfo
 {
     std::string trackId, name;
@@ -23,6 +30,8 @@ struct SmfTrackInfo
     int channel = 0;    // 0..15
     int notes = 0;
     bool drums = false;
+    std::string drumMapping;  // "gm" | "internal" (solo pistas de batería)
+    int programChange = -1;   // Program Change escrito (0..127), -1 si no se escribió
 };
 
 struct SmfExport
@@ -38,7 +47,12 @@ struct SmfExport
 std::string asciiText (const std::string& text);
 
 // onlyTrackId vacío = todas las pistas con notas.
-SmfExport writeSmf (const ProjectModel& p, const std::string& onlyTrackId = {});
+SmfExport writeSmf (const ProjectModel& p, const std::string& onlyTrackId = {}, const SmfOptions* options = nullptr);
+
+// Sugerencia de instrumento General MIDI (0..127, empieza en 0) a partir de la CATEGORÍA del preset de Cauce Synth
+// (bajo, lead, teclas, pad), nunca de su sonido: es una pista para elegir un instrumento en el destino, no una promesa
+// de que suene igual. -1 si no hay categoría conocida. 'basis' recibe la categoría usada.
+int suggestedGmProgram (const TrackModel& track, std::string* basis = nullptr);
 
 // Lector mínimo, para comprobar lo exportado (no es un importador general).
 struct SmfNote { int64_t tick = 0, length = 0; int key = 0, velocity = 0, channel = 0; };

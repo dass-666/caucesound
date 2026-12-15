@@ -585,6 +585,10 @@ std::string handleCommand (Session& s, Engine& e, const std::string& request)
             o.bitDepth = (int) num ("bits", 24);
             o.includeMix = q.value ("mix", true);
             o.includeProject = q.value ("project", true);
+            o.includeStems = q.value ("stems", true);
+            o.includeMidi = q.value ("midi", true);
+            o.drumStems = q.value ("drumStems", false);
+            o.programChange = q.value ("programChange", false);
             json j = result (s.exportDaw (str ("path"), o));
             if (j.value ("ok", false)) { j["jobId"] = j.value ("id", std::string()); j.erase ("id"); }
             return j.dump();
