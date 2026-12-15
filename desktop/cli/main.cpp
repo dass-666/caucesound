@@ -7,7 +7,8 @@
 //
 //   cauce info    <proyecto>                      resumen del proyecto (pistas, tempo, duración)
 //   cauce render  <proyecto> <mezcla.wav> [--bits 16|24|32]
-//   cauce daw     <proyecto> <paquete.zip> [--dry] [--bits 16|24|32]   paquete para DAW (stems + MIDI + manifiesto)
+//   cauce daw     <proyecto> <paquete.zip> [--dry] [--bits 16|24|32] [--drum-stems] [--no-stems] [--no-midi] [--no-mix] [--program-change]
+//                                                 paquete Cauce Bridge (stems + MIDI General MIDI + manifiesto v2)
 //   cauce midi    <proyecto> <cancion.mid>
 //   cauce verify  <paquete.zip>                   comprueba el paquete contra los hashes de su manifiesto
 //   cauce new     <plantilla> <salida.caucesound> [--solo]   crea una canción de ejemplo (para pruebas)
@@ -140,11 +141,13 @@ int render (const std::string& input, const std::string& out, int bits)
     return 0;
 }
 
-int daw (const std::string& input, const std::string& out, bool dry, int bits)
+int daw (const std::string& input, const std::string& out, bool dry, int bits, const json& extra = json::object())
 {
     Opened o;
     if (! o.open (input)) return die (o.error);
-    const json started = o.cmd ({ { "cmd", "exportDaw" }, { "path", absolute (out) }, { "mode", dry ? "dry" : "wet" }, { "bits", bits } });
+    json cmd = { { "cmd", "exportDaw" }, { "path", absolute (out) }, { "mode", dry ? "dry" : "wet" }, { "bits", bits } };
+    cmd.update (extra);
+    const json started = o.cmd (cmd);
     if (! started.value ("ok", false)) return die (started.value ("error", std::string ("no se pudo exportar")));
     const json done = o.wait (started.value ("jobId", std::string()), "Exportando para DAW");
     if (done.value ("state", std::string()) != "done") return die (done.value ("error", std::string ("la exportación no terminó")));
@@ -234,7 +237,16 @@ int main (int argc, char** argv)
     const std::string c = a.empty() ? "" : a[0];
     if (c == "info" && a.size() >= 2) return info (a[1]);
     if (c == "render" && a.size() >= 3) return render (a[1], a[2], optInt (a, "--bits", 24));
-    if (c == "daw" && a.size() >= 3) return daw (a[1], a[2], flag (a, "--dry"), optInt (a, "--bits", 24));
+    if (c == "daw" && a.size() >= 3) 
+    {
+        json extra = json::object();
+        if (flag (a, "--drum-stems")) extra["drumStems"] = true;
+        if (flag (a, "--no-stems")) extra["stems"] = false;
+        if (flag (a, "--no-midi")) extra["midi"] = false;
+        if (flag (a, "--no-mix")) extra["mix"] = false;
+        if (flag (a, "--program-change")) extra["programChange"] = true;
+        return daw (a[1], a[2], flag (a, "--dry"), optInt (a, "--bits", 24), extra);
+    }
     if (c == "midi" && a.size() >= 3) return midi (a[1], a[2]);
     if (c == "verify" && a.size() >= 2) return verify (a[1]);
     if (c == "new" && a.size() >= 3) return create (a[1], a[2], flag (a, "--solo"));
@@ -242,7 +254,7 @@ int main (int argc, char** argv)
         "cauce - CAUCESOUND en el escritorio (sin interfaz)\n\n"
         "  cauce info    <proyecto>\n"
         "  cauce render  <proyecto> <mezcla.wav> [--bits 16|24|32]\n"
-        "  cauce daw     <proyecto> <paquete.zip> [--dry] [--bits 16|24|32]\n"
+        "  cauce daw     <proyecto> <paquete.zip> [--dry] [--bits 16|24|32] [--drum-stems] [--no-stems] [--no-midi] [--no-mix] [--program-change]\n"
         "  cauce midi    <proyecto> <cancion.mid>\n"
         "  cauce verify  <paquete.zip>\n"
         "  cauce new     <plantilla> <salida.caucesound> [--solo]\n\n"

@@ -169,7 +169,7 @@ TEST (daw_export_wet_package_is_complete_aligned_hashed_and_stems_sum_to_the_mix
     const Package p = openPackage (out);
     CHECK (p.manifest.is_object());
     CHECK (p.has ("README.txt") && p.has ("manifest.json"));
-    CHECK (p.manifest.value ("format", std::string()) == "cauce-daw" && p.manifest.value ("formatVersion", 0) == 1);
+    CHECK (p.manifest.value ("format", std::string()) == "cauce-daw" && p.manifest.value ("formatVersion", 0) == 2);
     CHECK (p.manifest.value ("mode", std::string()) == "wet");
     for (const auto& e : p.entries)
     {
@@ -466,7 +466,12 @@ TEST (smf_export_round_trips_notes_tempo_names_and_expands_repeated_patterns)
     CHECK_MSG (r.value ("ok", false) && r.value ("notes", 0) == total, r.dump());
     std::string bytes;
     CHECK (readFile (f.dir + "/song.mid", bytes));
-    CHECK (std::vector<uint8_t> (bytes.begin(), bytes.end()) == smf.bytes);
+    // Desde Cauce Bridge, el comando exportMidi escribe la batería en General MIDI (el MIDI interno, 36 + carril, sigue
+    // disponible con writeSmf sin opciones y es lo que comprueba el resto de esta prueba).
+    const SmfOptions gmOptions;
+    const SmfExport smfGm = writeSmf (m, {}, &gmOptions);
+    CHECK (std::vector<uint8_t> (bytes.begin(), bytes.end()) == smfGm.bytes);
+    CHECK (smfGm.bytes != smf.bytes && smfGm.totalNotes == smf.totalNotes);
     CHECK (toJson (f.session.model()) == before);
     CHECK (! f.cmd ({ { "cmd", "exportMidi" }, { "path", "relativa.mid" } }).value ("ok", true));
 }

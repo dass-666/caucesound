@@ -23,6 +23,11 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build
           ./build/cs_core_tests
+      - name: Cauce Bridge (validador independiente y prueba de punta a punta)
+        run: |
+          sudo apt-get install -y --no-install-recommends libxml2-utils
+          sudo pip install --quiet --break-system-packages mido numpy rpp  # en el sistema: «python -I» ignora el sitio de usuario
+          ctest --test-dir build -R 'bridge_' --output-on-failure
       - name: Pruebas del motor (ASan + UBSan)
         run: |
           cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCS_SANITIZE=ON

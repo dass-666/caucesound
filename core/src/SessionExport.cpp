@@ -19,8 +19,10 @@
 // La exportación no modifica el proyecto: se toma una copia del modelo y grafos de render propios con el cerrojo de
 // la sesión, y todo el trabajo pesado ocurre después, sin el cerrojo y fuera del hilo de audio, en el JobRunner.
 #include "cs/Archive.h"
+#include "cs/DrumMap.h"
 #include "cs/Hash.h"
 #include "cs/Instruments.h"
+#include "cs/Midi.h"
 #include "cs/Session.h"
 #include "cs/Smf.h"
 #include "cs/Wav.h"
@@ -29,9 +31,12 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <map>
+#include <set>
 
 namespace cs
 {
@@ -92,6 +97,7 @@ struct ScopedDir
 };
 
 constexpr float kSilence = 1.0e-5f; // -100 dB
+constexpr const char* kBridgeGeneratorVersion = "0.10.1+bridge.1";
 
 // Acorta un WAV canónico (cabecera de 44 bytes, como los que escribe writeWav) a 'frames' frames.
 bool truncateWavFile (const std::string& path, Frame frames, int bytesPerFrame)
@@ -181,6 +187,7 @@ OpResult Session::exportDaw (const std::string& outPath, const DawExportOptions&
     int number = 0;
     for (const auto& t : proj.tracks)
     {
+        if (! opt.includeStems) break;
         if (t.kind == "bus") continue;
         if (t.clips.empty() && t.midiClips.empty()) continue; // pista vacía: no genera archivo (se anota en el manifiesto)
         StemPlan sp;
@@ -211,7 +218,7 @@ OpResult Session::exportDaw (const std::string& outPath, const DawExportOptions&
     for (const auto& t : proj.tracks)
         if (t.kind != "bus" && t.clips.empty() && t.midiClips.empty()) skipped.push_back ({ { "trackId", t.id }, { "name", t.name }, { "reason", "pista vacía" } });
 
-    if (opt.wet)
+    if (opt.wet && opt.includeStems)
     {
         for (const auto& bus : proj.tracks)
         {
@@ -252,7 +259,61 @@ OpResult Session::exportDaw (const std::string& outPath, const DawExportOptions&
             plans->push_back (std::move (sp));
         }
     }
-    if (plans->empty()) return OpResult::fail ("no hay ninguna pista con contenido que exportar");
+    // Piezas de batería por separado (Cauce Bridge): un stem por carril con notas, renderizado solo con el instrumento
+    // (sin inserciones, sin fader, sin panorama de pista, sin canal propio): para mezclar cada pieza desde cero. No
+    // entran en la suma de la mezcla (ya están dentro del stem de la batería).
+    std::map<std::string, DrumMap> drumMaps;
+    for (const auto& t : proj.tracks)
+        if (t.kind == "drums") drumMaps[t.id] = resolveDrumMap (t);
+    if (opt.drumStems)
+    {
+        int drumNumber = 0;
+        for (const auto& t : proj.tracks)
+        {
+            if (t.kind != "drums" || t.midiClips.empty()) continue;
+            const DrumMap& dm = drumMaps[t.id];
+            std::set<int> lanesWithNotes;
+            {
+                std::vector<AbsNote> an;
+                for (const auto& c : t.midiClips) clipNotesAbsolute (c, c.patternId.empty() ? nullptr : t.findPattern (c.patternId), an);
+                for (const auto& n : an) if (n.key >= kDrumBaseNote && n.key < kDrumBaseNote + kDrumLanes) lanesWithNotes.insert (n.key - kDrumBaseNote);
+            }
+            for (int lane : lanesWithNotes)
+            {
+                const DrumLaneMap& lm = dm.lanes[(size_t) lane];
+                StemPlan sp;
+                sp.role = "drumLane"; sp.trackId = t.id; sp.name = t.name + " - " + lm.name;
+                sp.file = "stems/drums/" + two (++drumNumber) + "_" + safeName (t.name, "bateria") + "_" + safeName (lm.name, "pieza") + ".wav";
+                sp.graph = newGraph();
+                TrackRT tr = makeTrackRT (t, 0, true, *sp.graph);
+                tr.inserts.clear();
+                for (int& b : tr.laneBus) b = -1;
+                const uint8_t keep = (uint8_t) (kDrumBaseNote + lane);
+                // El charles cerrado (carril 3) corta al abierto (carril 4) dentro del instrumento. Para que el stem del
+                // charles abierto suene como en la batería completa, conserva los golpes del cerrado y lo silencia.
+                const bool chokedBy3 = lane == 4 && tr.instrument;
+                const uint8_t choker = (uint8_t) (kDrumBaseNote + 3);
+                if (chokedBy3)
+                {
+                    const int mute3 = parameterIndex (*tr.instrument, "mute3");
+                    if (mute3 >= 0) tr.instrument->setParameter (mute3, 1.0f);
+                }
+                tr.events.erase (std::remove_if (tr.events.begin(), tr.events.end(),
+                                                 [keep, choker, chokedBy3] (const SchedEvent& e) { return e.data1 != keep && ! (chokedBy3 && e.data1 == choker); }), tr.events.end());
+                tr.eventsHash = hashEvents (tr.events);
+                sp.graph->tracks.push_back (std::move (tr));
+                sp.params.push_back (ParamSnap());
+                sp.info = { { "kind", "drumLane" }, { "muted", false }, { "solo", false }, { "inMix", false }, { "excludeFromSum", true },
+                            { "volumeAndPanApplied", false }, { "insertsApplied", json::array() }, { "parentTrackId", t.id }, { "lane", lane },
+                            { "laneName", lm.name }, { "laneRole", lm.role }, { "internalNote", lm.internalNote }, { "gmNote", lm.gmNote },
+                            { "note", "Pieza de la batería renderizada sola, sin efectos de pista, fader ni panorama de pista. No sumar a la mezcla: ya está dentro del stem de la batería." } };
+                plans->push_back (std::move (sp));
+            }
+        }
+    }
+    const SmfOptions smfOptions { true, opt.programChange };
+    const SmfExport smf = opt.includeMidi ? writeSmf (proj, {}, &smfOptions) : SmfExport();
+    if (plans->empty() && ! opt.includeMix && smf.tracks.empty()) return OpResult::fail ("no hay nada que exportar con las opciones elegidas");
 
     if (opt.includeMix)
     {
@@ -273,18 +334,10 @@ OpResult Session::exportDaw (const std::string& outPath, const DawExportOptions&
     // Copia del modelo: el trabajo no vuelve a mirar la sesión.
     auto snapshot = std::make_shared<const ProjectModel> (proj);
     const std::string projectDir = dir, projectId = proj.id;
-    const SmfExport smf = writeSmf (proj);
-    json lanes = json::object();
-    for (const auto& t : proj.tracks)
-    {
-        if (t.kind != "drums") continue;
-        const int kit = drumKitIndex (t.instrument.preset);
-        if (kit >= 0) lanes[t.id] = drumKits()[(size_t) kit].laneNames;
-    }
     const DawExportOptions options = opt;
 
     const std::string jobId = jobs.submit ("dawExport", projectId, outPath,
-        [plans, snapshot, projectDir, smf, lanes, skipped, options, outPath, total, anySolo] (JobContext& ctx, std::string& result, std::string& error)
+        [plans, snapshot, projectDir, smf, drumMaps, skipped, options, outPath, total, anySolo, smfOptionsGm = smfOptions.gmDrums, smfOptionsProgram = smfOptions.programChange] (JobContext& ctx, std::string& result, std::string& error)
         {
             const auto t0 = std::chrono::steady_clock::now();
             const ProjectModel& p = *snapshot;
@@ -292,7 +345,7 @@ OpResult Session::exportDaw (const std::string& outPath, const DawExportOptions&
             stage.path = outPath + ".parts";
             std::error_code ec;
             fs::remove_all (stage.path, ec);
-            fs::create_directories (stage.path + "/stems", ec);
+            fs::create_directories (stage.path + "/stems/drums", ec);
             fs::create_directories (stage.path + "/midi", ec);
             fs::create_directories (stage.path + "/mix", ec);
             fs::create_directories (stage.path + "/project", ec);
@@ -382,14 +435,41 @@ OpResult Session::exportDaw (const std::string& outPath, const DawExportOptions&
                     std::string realName = t.name;
                     for (const auto& tr : p.tracks) if (tr.id == t.trackId) realName = tr.name;
                     json jt = { { "trackId", t.trackId }, { "name", realName }, { "midiName", t.name }, { "smfTrack", t.index }, { "channel", t.channel + 1 }, { "notes", t.notes }, { "drums", t.drums } };
+                    const TrackModel* src = nullptr;
+                    for (const auto& tr : p.tracks) if (tr.id == t.trackId) src = &tr;
                     if (t.drums)
                     {
-                        jt["drumBaseNote"] = kDrumBaseNote;
-                        if (lanes.contains (t.trackId)) jt["laneNames"] = lanes[t.trackId];
+                        jt["drumBaseNote"] = kDrumBaseNote; // nota interna del carril 0 (CAUCESOUND)
+                        jt["drumMapping"] = t.drumMapping;  // "gm": las notas del archivo son General MIDI; "internal": 36 + carril
+                        auto dm = drumMaps.find (t.trackId);
+                        if (dm != drumMaps.end())
+                        {
+                            json names = json::array(), lanesJson = json::array();
+                            for (const auto& l : dm->second.lanes)
+                            {
+                                names.push_back (l.name);
+                                lanesJson.push_back ({ { "lane", l.lane }, { "name", l.name }, { "nameSource", l.nameSource }, { "role", l.role },
+                                                       { "internalNote", l.internalNote }, { "gmNote", l.gmNote }, { "gmName", l.gmName }, { "match", l.match },
+                                                       { "midiNote", t.drumMapping == "gm" ? l.gmNote : l.internalNote } });
+                            }
+                            jt["laneNames"] = names; // siempre 8 nombres (nunca vacío; «Carril n» si el kit no se conoce)
+                            jt["drumMap"] = { { "kitId", dm->second.kitId }, { "kitName", dm->second.kitName }, { "source", dm->second.source },
+                                              { "namesKnown", dm->second.namesKnown }, { "lanes", lanesJson } };
+                        }
+                    }
+                    else
+                    {
+                        jt["gmProgramWritten"] = t.programChange >= 0 ? json (t.programChange) : json (nullptr);
+                        std::string basis;
+                        const int sug = src ? suggestedGmProgram (*src, &basis) : -1;
+                        if (sug >= 0)
+                            jt["gmProgramSuggestion"] = { { "program", sug }, { "basis", basis },
+                                                          { "note", "Sugerencia por categoría del preset. El sonido de Cauce Synth no existe fuera de CAUCESOUND: elige tú el instrumento en el destino." } };
                     }
                     tracks.push_back (jt);
                 }
-                midi = { { "format", 1 }, { "ticksPerQuarter", kPpq }, { "tracks", tracks }, { "notes", smf.totalNotes } };
+                midi = { { "format", 1 }, { "ticksPerQuarter", kPpq }, { "tracks", tracks }, { "notes", smf.totalNotes },
+                         { "drumChannel", 10 }, { "drumMapping", smfOptionsGm ? "gm" : "internal" }, { "programChangeWritten", smfOptionsProgram } };
                 if (! resource (rel, midi)) { error = "no se pudo leer el MIDI"; return false; }
             }
             if (ctx.cancel.load()) { error = "cancelado"; return false; }
@@ -426,12 +506,53 @@ OpResult Session::exportDaw (const std::string& outPath, const DawExportOptions&
             if (! options.wet) notTranslated.push_back ("Modo sin efectos: no se exportan retornos de bus; los envíos de cada pista están en su entrada del manifiesto.");
             if (anySolo) notTranslated.push_back ("Había pistas en solo: la mezcla incluida refleja ese solo; los stems se exportan todos.");
 
+            // Pistas en el orden del proyecto, con sus archivos. Un lector que solo quiera reconstruir la sesión puede
+            // usar esta lista sin mirar el resto del manifiesto (ver docs/CAUCE_BRIDGE_SPEC.md).
+            json trackList = json::array();
+            {
+                int order = 0;
+                for (const auto& t : p.tracks)
+                {
+                    json files = json::array();
+                    for (const auto& st : stems)
+                        if (st.value ("trackId", std::string()) == t.id) files.push_back ({ { "file", st.value ("file", std::string()) }, { "role", st.value ("role", std::string()) } });
+                    json midiTrack = nullptr;
+                    for (const auto& mt : smf.tracks) if (mt.trackId == t.id) midiTrack = mt.index;
+                    json insertList = json::array();
+                    for (const auto& i : t.inserts) insertList.push_back ({ { "id", i.id }, { "type", i.type }, { "bypass", i.bypass } });
+                    json sendList = json::array();
+                    for (const auto& [busId, level] : t.sends) sendList.push_back ({ { "busId", busId }, { "level", level } });
+                    json instr = { { "type", t.instrument.type.empty() ? json (nullptr) : json (t.instrument.type) }, { "preset", t.instrument.preset } };
+                    auto dm = drumMaps.find (t.id);
+                    if (dm != drumMaps.end())
+                    {
+                        instr["kitId"] = dm->second.kitId; instr["kitName"] = dm->second.kitName; instr["kitSource"] = dm->second.source;
+                        instr["identityKnown"] = dm->second.namesKnown;
+                    }
+                    char color[12];
+                    std::snprintf (color, sizeof color, "#%06X", (unsigned) (t.color & 0xFFFFFF));
+                    trackList.push_back ({ { "order", ++order }, { "trackId", t.id }, { "name", t.name }, { "kind", t.kind },
+                                           { "volumeDb", t.volumeDb }, { "pan", t.pan }, { "muted", t.mute }, { "solo", t.solo }, { "color", color },
+                                           { "instrument", instr }, { "inserts", insertList }, { "sends", sendList }, { "audioFiles", files },
+                                           { "midiTrack", midiTrack }, { "hasContent", ! (t.clips.empty() && t.midiClips.empty()) || t.kind == "bus" } });
+                }
+            }
             json manifest = {
-                { "format", "cauce-daw" }, { "formatVersion", 1 }, { "generator", "CAUCESOUND" }, { "createdUtc", isoNow() },
+                { "format", "cauce-daw" }, { "formatVersion", 2 }, { "generator", "CAUCESOUND" }, { "generatorVersion", kBridgeGeneratorVersion },
+                { "createdUtc", isoNow() },
+                { "bridge", { { "name", "Cauce Bridge Package" }, { "version", "1.0" }, { "spec", "docs/CAUCE_BRIDGE_SPEC.md" },
+                              { "compatibility", "formatVersion 2 solo AÑADE campos a formatVersion 1; un lector de la 1 sigue entendiendo stems, mix, midi y project." } } },
                 { "mode", options.wet ? "wet" : "dry" },
                 { "song", { { "id", p.id }, { "name", p.name }, { "bpm", p.bpm }, { "beatsPerBar", p.beatsPerBar }, { "beatUnit", 4 },
+                            { "timeSignature", { { "numerator", p.beatsPerBar }, { "denominator", 4 } } },
                             { "sampleRate", p.sampleRate }, { "contentFrames", p.contentEnd() }, { "frames", total2 },
-                            { "seconds", (double) total2 / p.sampleRate }, { "masterDb", p.masterDb }, { "masterAppliedToStems", false } } },
+                            { "startFrame", 0 }, { "startSeconds", 0.0 }, { "framesPerFile", total2 },
+                            { "seconds", (double) total2 / p.sampleRate }, { "masterDb", p.masterDb }, { "masterAppliedToStems", false },
+                            { "createdAtMs", p.createdAt }, { "modifiedAtMs", p.modifiedAt }, { "projectFormatVersion", p.version } } },
+                { "render", { { "effectsRendered", options.wet }, { "bitDepth", options.bitDepth }, { "sampleRate", p.sampleRate },
+                              { "masterGainAppliedToMixOnly", true }, { "clippedSamples", clippedTotal },
+                              { "sumRule", "Con efectos: la suma de los stems con inMix=true y excludeFromSum no verdadero es la mezcla antes del volumen de master." } } },
+                { "tracks", trackList },
                 { "alignment", "Todos los WAV empiezan en el compás 1 (frame 0) y duran lo mismo: colócalos al inicio del proyecto del DAW." },
                 { "stems", stems }, { "mix", mix }, { "midi", midi }, { "project", project }, { "skipped", skipped },
                 { "notTranslated", notTranslated } };
@@ -439,15 +560,21 @@ OpResult Session::exportDaw (const std::string& outPath, const DawExportOptions&
             entries.push_back ({ "manifest.json", stage.path + "/manifest.json" });
 
             std::string readme =
-                "CAUCESOUND - Paquete para DAW\r\n=============================\r\n\r\n"
+                "CAUCESOUND - Paquete para DAW (Cauce Bridge 1.0)\r\n================================================\r\n\r\n"
                 "Cancion: " + p.name + "\r\nTempo: " + std::to_string (p.bpm).substr (0, std::to_string (p.bpm).find ('.') + 3) + " BPM   Compas: "
                 + std::to_string (p.beatsPerBar) + "/4   Frecuencia: " + std::to_string (p.sampleRate) + " Hz\r\n\r\n"
                 "Como usarlo (FL Studio, Reaper, Cubase, Ableton...):\r\n"
                 "1. Pon el tempo del proyecto del DAW en el valor de arriba.\r\n"
                 "2. Arrastra todos los WAV de la carpeta stems/ al inicio (compas 1). Todos empiezan en el mismo punto y duran lo mismo.\r\n"
-                "3. Si quieres cambiar notas o sonidos, importa midi/*.mid: cada pista lleva su nombre. La bateria va en el canal 10.\r\n"
+                "3. Si quieres cambiar notas o sonidos, importa midi/*.mid: cada pista lleva su nombre. La bateria va en el canal 10 con notas General MIDI (bombo 36, caja 38, palmas 39, charles cerrado 42 y abierto 46...). El manifest.json dice que pieza es cada nota (midi.tracks[].drumMap). Las piezas sin equivalente en General MIDI usan notas desde la 82.\r\n"
                 "4. mix/ contiene la mezcla tal como sonaba en CAUCESOUND, para comparar.\r\n"
                 "5. project/ contiene el proyecto original (.caucesound) para volver a abrirlo en CAUCESOUND.\r\n\r\n";
+            for (const auto& st : stems)
+                if (st.value ("role", std::string()) == "drumLane")
+                {
+                    readme += "stems/drums/ contiene cada pieza de la bateria por separado (sin efectos de pista). No las sumes a la mezcla: ya estan dentro del stem de la bateria.\r\n\r\n";
+                    break;
+                }
             readme += options.wet
                 ? "Modo: CON EFECTOS. Cada pista lleva sus efectos, su volumen y su panorama. Los efectos compartidos (buses) van en archivos aparte llamados retorno_*: no los quites o la mezcla perdera su reverb. Sumando todos los stems obtienes la mezcla (sin el volumen de master).\r\n"
                 : "Modo: SIN EFECTOS. Cada pista sale limpia, a 0 dB y centrada, para mezclar desde cero. manifest.json indica el volumen, el panorama y los efectos que tenia cada una.\r\n";
@@ -479,7 +606,8 @@ OpResult Session::exportMidi (const std::string& outPath)
     std::lock_guard<std::recursive_mutex> l (mtx);
     if (! open) return OpResult::fail ("no hay proyecto abierto");
     if (outPath.empty() || ! fs::path (outPath).is_absolute()) return OpResult::fail ("la ruta de exportación debe ser absoluta");
-    const SmfExport smf = writeSmf (proj);
+    const SmfOptions smfOptions; // batería en General MIDI, como en el paquete para DAW
+    const SmfExport smf = writeSmf (proj, {}, &smfOptions);
     if (smf.tracks.empty()) return OpResult::fail ("no hay notas que exportar");
     std::string err;
     if (! atomicWriteFile (outPath, std::string (smf.bytes.begin(), smf.bytes.end()), err, false)) return OpResult::fail (err);

@@ -1,5 +1,8 @@
 #include "cs/Smf.h"
 
+#include "cs/DrumMap.h"
+#include "cs/Instruments.h"
+
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -81,7 +84,22 @@ std::string asciiText (const std::string& text)
     return out;
 }
 
-SmfExport writeSmf (const ProjectModel& p, const std::string& onlyTrackId)
+int suggestedGmProgram (const TrackModel& t, std::string* basis)
+{
+    if (t.instrument.type != "cs.synth") return -1;
+    for (const auto& pr : synthPresets())
+    {
+        if (pr.id != t.instrument.preset) continue;
+        if (basis) *basis = pr.category;
+        if (pr.category == "bass") return 38;  // Synth Bass 1
+        if (pr.category == "lead") return 80;  // Lead 1 (square)
+        if (pr.category == "keys") return 4;   // Electric Piano 1
+        if (pr.category == "pad") return 89;   // Pad 2 (warm)
+    }
+    return -1;
+}
+
+SmfExport writeSmf (const ProjectModel& p, const std::string& onlyTrackId, const SmfOptions* opt)
 {
     SmfExport ex;
     std::vector<std::vector<uint8_t>> bodies;
@@ -113,11 +131,19 @@ SmfExport writeSmf (const ProjectModel& p, const std::string& onlyTrackId)
         if (! drums) { static const int ch[15] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15 }; channel = ch[melodic++ % 15]; }
 
         std::vector<Ev> evs;
-        evs.reserve (notes.size() * 2);
+        evs.reserve (notes.size() * 2 + 1);
+        const bool gm = drums && opt && opt->gmDrums;
+        const DrumMap dmap = gm ? resolveDrumMap (t) : DrumMap();
+        int program = -1;
+        if (! drums && opt && opt->programChange)
+        {
+            program = suggestedGmProgram (t);
+            if (program >= 0) evs.push_back ({ 0, -1, (uint8_t) (0xC0 | channel), (uint8_t) program, 0 });
+        }
         for (const auto& n : notes)
         {
             const Tick s = std::max<Tick> (0, n.start), e = std::max (s + 1, n.end);
-            const uint8_t key = (uint8_t) std::clamp (n.key, 0, 127);
+            const uint8_t key = (uint8_t) std::clamp (gm ? dmap.gmNoteFor (n.key) : n.key, 0, 127);
             evs.push_back ({ s, 1, (uint8_t) (0x90 | channel), key, (uint8_t) std::clamp (n.velocity, 1, 127) });
             evs.push_back ({ e, 0, (uint8_t) (0x80 | channel), key, 0 });
         }
@@ -130,7 +156,8 @@ SmfExport writeSmf (const ProjectModel& p, const std::string& onlyTrackId)
         {
             varLen (b, (uint64_t) (e.tick - last));
             last = e.tick;
-            b.push_back (e.status); b.push_back (e.d1); b.push_back (e.d2); // sin «running status»: más compatible
+            b.push_back (e.status); b.push_back (e.d1);
+            if ((e.status & 0xF0) != 0xC0) b.push_back (e.d2); // sin «running status»: más compatible (Program Change lleva un solo dato)
         }
         meta (b, 0, 0x2F, nullptr, 0);
         bodies.push_back (std::move (b));
@@ -138,6 +165,8 @@ SmfExport writeSmf (const ProjectModel& p, const std::string& onlyTrackId)
         SmfTrackInfo info;
         info.trackId = t.id; info.name = asciiText (t.name); info.index = (int) bodies.size() - 1; info.channel = channel;
         info.notes = (int) notes.size(); info.drums = drums;
+        info.programChange = program;
+        if (drums) info.drumMapping = gm ? "gm" : "internal";
         ex.totalNotes += info.notes;
         ex.tracks.push_back (info);
     }
