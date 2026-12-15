@@ -2,14 +2,14 @@
 
 Estado de cada línea: **IMPLEMENTADO**, **PROBADO AUTOMÁTICAMENTE**, **PROBADO EN PROGRAMA REAL**, **PENDIENTE**.
 Hoy ninguna de las pruebas de abajo está en «PROBADO EN PROGRAMA REAL». Esta hoja es para que lo estén.
-Duración: unos 45 minutos. Material: un paquete `.zip` de Cauce Bridge (el de ejemplo `cauce-bridge-example.zip`, o uno
+Duración: unos 45 minutos. Material: un paquete `.zip` de Cauce Bridge (el de ejemplo `cauce-bridge-lite-demo.zip`, o uno
 exportado desde tu Samsung con «Paquete para DAW»), FL Studio, Ableton Live (la versión de prueba sirve), REAPER (la de
 evaluación sirve) y Python 3 (opcional, para el validador).
 
 ## 0. Validar el paquete (5 min, Windows)
 
 1. Instala Python 3 desde python.org. Copia la carpeta `tools/bridge` del repositorio.
-2. `python cauce_bridge_validate.py cauce-bridge-example.zip` → **se espera** `VÁLIDO (0 errores, 0 avisos)`.
+2. `python cauce_bridge_validate.py cauce-bridge-lite-demo.zip` → **se espera** `VÁLIDO (0 errores, 0 avisos)`.
    Anota el resultado: ______
 
 ## 1. FL Studio (15 min)
@@ -47,3 +47,19 @@ desde el móvil seguirá dando el manifiesto v1 y el MIDI antiguo hasta que se c
 
 Qué paso, qué esperabas, qué pasó, versión del programa y, si puedes, una captura. Con eso se convierte en una prueba
 automática para que no vuelva a ocurrir.
+
+## Antes de abrir cualquier DAW (2 minutos, sin instalar nada más que Python)
+    python cauce_bridge_validate.py cauce-bridge-lite-demo.zip      -> VÁLIDO (0 errores, 0 avisos)
+    python cauce_bridge_import.py   cauce-bridge-lite-demo.zip --out salida   -> MEZCLA RECONSTRUIDA: EQUIVALENTE
+(`cauce_bridge_import.py` necesita `numpy`: `pip install numpy`.) El Lite pesa 45 MB y es el paquete recomendado para la primera prueba; el Full (144 MB) trae las piezas de batería por separado.
+
+## Tabla de resultados (rellenar; hoy todo está PENDIENTE: ningún DAW real se ha usado)
+| Programa | Qué abrir | Resultado esperado | Resultado real |
+|---|---|---|---|
+| FL Studio | stems WAV en Playlist desde el compás 1 + `midi/*.mid` | los 6 stems suenan alineados a 140 BPM; el MIDI abre | PENDIENTE |
+| Ableton Live | stems + MIDI (Warp apagado) | alineados, tempo 140 | PENDIENTE |
+| REAPER | `.rpp` de `cauce_bridge_convert.py --reaper` | pistas, tempo y MIDI en su sitio, sin rutas absolutas | PENDIENTE |
+| Bitwig / Studio One / Cubase | `.dawproject` de `cauce_bridge_convert.py --dawproject` | pistas, clips y tempo | PENDIENTE |
+| FrostBitten (navegador y iPhone) | Lite | importa 6 pistas desde 0 s; la mezcla equivale al `mix/` | PENDIENTE |
+
+Nota sobre el entorno de desarrollo: no se instaló ningún DAW de evaluación (la red de este entorno solo permite hosts de desarrollo y no se aceptan licencias en nombre de nadie), así que no hay evidencia de apertura en programas reales.
