@@ -21,6 +21,8 @@ for templ in trap reggaeton hiphop; do
     "$CAUCE" daw "$WORK/$templ.caucesound" "$WORK/$templ-$mode.zip" $flags >/dev/null 2>&1 || { echo "FALLO: cauce daw $templ $mode"; fail=1; continue; }
     "$CAUCE" verify "$WORK/$templ-$mode.zip" | tail -1 || fail=1
     "$PY" -I "$HERE/cauce_bridge_validate.py" "$WORK/$templ-$mode.zip" --strict | tail -4 || { echo "FALLO: validador $templ $mode"; fail=1; }
+    # Importador de referencia: reconstruye las pistas y la mezcla desde el paquete (sin efectos: solo aproximada).
+    "$PY" -I "$HERE/cauce_bridge_import.py" "$WORK/$templ-$mode.zip" | tail -2 || { echo "FALLO: importador de referencia $templ $mode"; fail=1; }
     # Conversión a REAPER y DAWproject desde el paquete real, y comprobación contra el esquema oficial de DAWproject.
     "$PY" -I "$HERE/cauce_bridge_convert.py" "$WORK/$templ-$mode.zip" --reaper "$WORK/reaper-$templ-$mode" --dawproject "$WORK/$templ-$mode.dawproject" --drum-lanes | tail -2 || { echo "FALLO: conversión $templ $mode"; fail=1; }
     if command -v xmllint >/dev/null 2>&1; then
