@@ -7,7 +7,7 @@ Estado: **investigación + mediciones en Linux. NADA de esto se probó en Safari
 
 | Caso | Por stem | Total |
 |---|---|---|
-| Lite: 33,4 s, 48 kHz, estéreo | 12,8 MB | 6 stems + mezcla = **≈ 90 MB** |
+| Lite: 33,4 s, 48 kHz, estéreo | 12,8 MB | 6 stems + mezcla = **85,5 MB** (73,3 MB sin la mezcla) |
 | Canción de 3 min, 16 pistas | 69 MB | **≈ 1,1 GB** |
 | Canción de 4 min, 16 pistas | 92 MB | **≈ 1,5 GB** |
 
