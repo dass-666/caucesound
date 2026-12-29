@@ -33,6 +33,18 @@ jobs:
           cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCS_SANITIZE=ON
           cmake --build build-asan
           ./build-asan/cs_core_tests
+  bridge-web:
+    # Exportador Cauce Bridge para el navegador (web/bridge): mismo paquete que el C++, juzgado por tools/bridge.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Pruebas (node:test + validador e importador de referencia + mido)
+        run: |
+          sudo pip install --quiet --break-system-packages mido numpy
+          node --test web/bridge/test/*.test.mjs
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
