@@ -103,3 +103,17 @@ test('ZIP por trozos: mismo contenido que el ZIP entero, sin copia', async () =>
   const joined = new Uint8Array(await new Blob(parts).arrayBuffer());
   assert.deepEqual(joined, whole);
 });
+
+test('patrón y notas de clip → notas absolutas: idéntico a cs::clipNotesAbsolute', async () => {
+  const { patternNotes, clipNotes, PPQ } = await import('../src/notes.js');
+  const lanes = Array.from({ length: 8 }, () => new Array(16).fill(0));
+  const rolls = Array.from({ length: 8 }, () => new Array(16).fill(0));
+  for (let s = 0; s < 16; s++) lanes[3][s] = s % 2 ? 70 : 95;
+  lanes[0][0] = 120; lanes[0][10] = 110; lanes[1][4] = 115; lanes[1][12] = 100;
+  rolls[3][14] = 3; rolls[1][12] = 4; rolls[3][7] = 2;
+  const got = patternNotes({ pasos: 16, swing: 0.37, carriles: lanes, redobles: rolls }, 3 * 4 * PPQ + 700)
+    .map((n) => [n.start, n.end, n.key, n.velocity]);
+  assert.deepEqual(got, golden.pattern);
+  const notas = [{ nota: 60, vel: 90, inicio: 100, largo: 5000 }, { nota: 60, vel: 90, inicio: 4000, largo: 5000 }, { nota: 64, vel: 90, inicio: 200, largo: 240 }];
+  assert.deepEqual(clipNotes(notas, 4 * PPQ).map((n) => [n.start, n.end, n.key, n.velocity]), golden.notes);
+});

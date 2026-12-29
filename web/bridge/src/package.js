@@ -48,7 +48,7 @@ function toTicks(n, bpm, sampleRate) {
  *     trackId, name, kind: 'audio'|'synth'|'drums'|'bus', volumeDb, pan, muted, solo, color,
  *     instrument?: { type, preset, kitIndex?, kitId?, kitName?, laneNames? },
  *     inserts?: [{ id, type, bypass }], sends?: [{ busId, level }],
- *     audio?: [Float32Array, Float32Array],      // stem renderizado (en wet: con fader/paneo/efectos; un bus: su retorno)
+ *     audio?: [Float32Array, Float32Array] | async () => [L, R] | null,  // stem renderizado (en wet: con fader/paneo/efectos; un bus: su retorno)
  *     inMix?: boolean,                           // por defecto: no silenciado (y, si hay solo, solo los que tienen solo)
  *     notes?: [{ start,end | startBeat,lengthBeats | startSec,lengthSec, key, velocity }],  // batería: key = carril 0..7
  *     drumLanes?: [ [Float32Array, Float32Array] | null ] (8),  // opcional: piezas de batería sueltas
@@ -85,12 +85,16 @@ export async function buildBridgePackage(input) {
   }
   const anySolo = tracks.some((t) => t.solo && t.kind !== 'bus');
   const inMixOf = (t) => (typeof t.inMix === 'boolean' ? t.inMix : !t.muted && (t.kind === 'bus' || !anySolo || t.solo));
-  const hasAudio = (t) => Array.isArray(t.audio) && t.audio[0] && t.audio[0].length > 0;
+  const hasAudio = (t) => typeof t.audio === 'function' || (Array.isArray(t.audio) && t.audio[0] && t.audio[0].length > 0);
+  // audio puede ser una función async que devuelve [L, R] (o null): se llama de una en una al escribir los stems y su
+  // resultado se suelta enseguida. Así un estudio en el teléfono no necesita tener todos los stems en memoria a la vez.
+  const lazy = tracks.some((t) => typeof t.audio === 'function');
+  if (lazy && !input.mix) throw new Error('con audio por función hace falta la mezcla (mix) para fijar la duración');
 
   // Duración común: el más largo de todos los buffers, recortado en la cola común (−100 dB + 0,25 s).
   const allBuffers = [];
   for (const t of tracks) {
-    if (hasAudio(t)) allBuffers.push(t.audio);
+    if (Array.isArray(t.audio) && hasAudio(t)) allBuffers.push(t.audio);
     for (const d of t.drumLanes || []) if (d) allBuffers.push(d);
   }
   if (input.mix) allBuffers.push(input.mix);
@@ -126,14 +130,15 @@ export async function buildBridgePackage(input) {
   for (const t of tracks) {
     n++;
     if (!parts.stems) break;
-    if (!hasAudio(t)) {
+    if (t.kind === 'bus' && mode === 'dry') { skipped.push({ trackId: t.trackId, name: t.name, reason: 'bus sin efectos en modo seco' }); continue; }
+    const chs = typeof t.audio === 'function' ? await t.audio() : (hasAudio(t) ? t.audio : null);
+    if (!chs || !chs[0] || !chs[0].length || (typeof t.audio === 'function' && lastAudibleFrame([chs], -100) < 0)) {
       skipped.push({ trackId: t.trackId, name: t.name, reason: t.kind === 'bus' ? 'bus sin envíos' : 'pista vacía' });
       continue;
     }
-    if (t.kind === 'bus' && mode === 'dry') { skipped.push({ trackId: t.trackId, name: t.name, reason: 'bus sin efectos en modo seco' }); continue; }
     const isBus = t.kind === 'bus';
     const file = `stems/${pad2(n)}_${isBus ? 'retorno_' : ''}${fileSafe(t.name)}.wav`;
-    const w = encodeWav(t.audio, { sampleRate, frames, bitDepth });
+    const w = encodeWav(chs, { sampleRate, frames, bitDepth });
     clippedTotal += w.clippedSamples;
     const types = (t.inserts || []).filter((i) => !i.bypass).map((i) => i.type);
     const res = await add(file, w.bytes);
@@ -148,6 +153,7 @@ export async function buildBridgePackage(input) {
     if (isBus) stem.fedBy = tracks.filter((x) => (x.sends || []).some((s) => s.busId === t.trackId && s.level > 0)).map((x) => x.trackId);
     stems.push(stem);
     audioFilesOf.set(t.trackId, [{ file, role: stem.role }]);
+    if (typeof t.audio === 'function') input.onStem?.(t.trackId);
   }
 
   // Piezas de batería (opcional): no suman (ya están dentro del stem de la batería).
@@ -248,7 +254,7 @@ export async function buildBridgePackage(input) {
     manifestTracks.push({ trackId: t.trackId, name: t.name, kind: t.kind, order: i + 1, volumeDb: t.volumeDb ?? 0, pan: t.pan ?? 0,
       muted: !!t.muted, solo: !!t.solo, color: t.color || '#888888', instrument: inst, inserts: t.inserts || [], sends: t.sends || [],
       audioFiles: audioFilesOf.get(t.trackId) || [], midiTrack: midiIndex.has(t.trackId) ? midiIndex.get(t.trackId) : null,
-      hasContent: hasAudio(t) || !!(t.notes && t.notes.length) });
+      hasContent: audioFilesOf.has(t.trackId) || !!(t.notes && t.notes.length) });
   });
 
   const generator = input.generator || 'FrostBitten Studio';

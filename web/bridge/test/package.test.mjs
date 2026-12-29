@@ -147,3 +147,21 @@ test('entradas inválidas se rechazan con un mensaje claro', async () => {
   await assert.rejects(buildBridgePackage({ song: { name: 'x', bpm: 10, sampleRate: SR }, tracks: [] }), /bpm/);
   await assert.rejects(buildBridgePackage({ song: { name: 'x', bpm: 120, sampleRate: SR }, tracks: [{ trackId: 'a' }, { trackId: 'a' }] }), /repetido/);
 });
+
+test('audio por función (de uno en uno): mismo paquete que con buffers', async () => {
+  const s = song({ drumLanes: false });
+  const frames = Math.round(16 * spb) + 9600;
+  const mixL = new Float32Array(frames), mixR = new Float32Array(frames);
+  for (const t of s.tracks) if (t.audio) for (let i = 0; i < t.audio[0].length; i++) { mixL[i] += t.audio[0][i] * Math.pow(10, -1 / 20); mixR[i] += t.audio[1][i] * Math.pow(10, -1 / 20); }
+  const opts = { createdUtc: '2026-12-29T00:00:00Z', mix: [mixL, mixR] };
+  const eager = await buildBridgePackage({ ...s, ...opts });
+  let llamadas = 0;
+  const lazyTracks = s.tracks.map((t) => ({ ...t, audio: async () => { llamadas++; return t.audio ?? null; } }));
+  const lazy = await buildBridgePackage({ ...s, tracks: lazyTracks, ...opts });
+  assert.equal(llamadas, 5);
+  assert.deepEqual(lazy.manifest.stems.map((x) => x.sha256), eager.manifest.stems.map((x) => x.sha256));
+  assert.deepEqual(lazy.manifest.skipped, eager.manifest.skipped);
+  const { p } = writeTmp('lazy.zip', lazy.zip);
+  assert.deepEqual(JSON.parse(python([VALIDATE, p, '--json']).out).errors, []);
+  await assert.rejects(buildBridgePackage({ ...s, tracks: lazyTracks }), /mezcla/);
+});

@@ -27,14 +27,19 @@ const { zip, manifest, fileName } = await buildBridgePackage({
 });
 ```
 
+Para no tener todos los stems en memoria a la vez, `audio` puede ser una función `async () => [L, R]` que se llama
+de una en una (entonces `mix` es obligatoria). `patternNotes` y `clipNotes` convierten un patrón de Cauce Drums o las
+notas de un clip en notas absolutas exactamente como `cs::clipNotesAbsolute`.
+
 El módulo **no renderiza**: recibe el audio que el estudio ya produce con su render sin conexión (en FrostBitten,
 idéntico a la reproducción). Las notas pueden ir en ticks (`start`/`end`), negras (`startBeat`/`lengthBeats`) o segundos.
 SHA-256 usa `crypto.subtle` y, si no existe (WebView no seguro), una implementación JS con el mismo resultado.
 
 ## Qué está comprobado (automático, Node 22 en Linux)
 
-`node --test web/bridge/test/*.test.mjs` (también en la CI, trabajo `bridge-web`):
+`node --test web/bridge/test/*.test.mjs` → 17/17 (también en la CI, trabajo `bridge-web`):
 
+- Patrón (swing, redobles, recorte) y notas de clip → notas: **idéntico** a `cs::clipNotesAbsolute`.
 - Mapa de batería → GM **idéntico** al de `cs::resolveDrumMap` en los 11 kits y en el kit desconocido
   (referencia generada con el propio C++: `test/fixtures/drummap-golden.cpp`).
 - Paquetes con y sin efectos, 16 y 24 bits, con piezas de batería: **VÁLIDOS** para `tools/bridge/cauce_bridge_validate.py`
