@@ -1,0 +1,1388 @@
+{
+ "ascii": [
+  [
+   "Melodía",
+   "Melodia"
+  ],
+  [
+   "Ñandú 808",
+   "Nandu 808"
+  ],
+  [
+   "Voz · doble",
+   "Voz - doble"
+  ],
+  [
+   "Café—x",
+   "Cafe-x"
+  ],
+  [
+   "A\tB",
+   "A B"
+  ]
+ ],
+ "kits": [
+  {
+   "kitId": "trap",
+   "kitName": "Trap",
+   "lanes": [
+    {
+     "gmName": "Bass Drum 1",
+     "gmNote": 36,
+     "match": "exact",
+     "name": "Kick 808",
+     "nameSource": "kit",
+     "role": "kick"
+    },
+    {
+     "gmName": "Acoustic Snare",
+     "gmNote": 38,
+     "match": "exact",
+     "name": "Snare",
+     "nameSource": "kit",
+     "role": "snare"
+    },
+    {
+     "gmName": "Hand Clap",
+     "gmNote": 39,
+     "match": "exact",
+     "name": "Clap",
+     "nameSource": "kit",
+     "role": "clap"
+    },
+    {
+     "gmName": "Closed Hi-Hat",
+     "gmNote": 42,
+     "match": "exact",
+     "name": "Closed Hat",
+     "nameSource": "kit",
+     "role": "hat_closed"
+    },
+    {
+     "gmName": "Open Hi-Hat",
+     "gmNote": 46,
+     "match": "exact",
+     "name": "Open Hat",
+     "nameSource": "kit",
+     "role": "hat_open"
+    },
+    {
+     "gmName": "Side Stick",
+     "gmNote": 37,
+     "match": "exact",
+     "name": "Rim",
+     "nameSource": "kit",
+     "role": "rim"
+    },
+    {
+     "gmName": "Cowbell",
+     "gmNote": 56,
+     "match": "exact",
+     "name": "Cowbell",
+     "nameSource": "kit",
+     "role": "cowbell"
+    },
+    {
+     "gmName": "Low Tom",
+     "gmNote": 45,
+     "match": "exact",
+     "name": "Tom",
+     "nameSource": "kit",
+     "role": "tom"
+    }
+   ],
+   "namesKnown": true,
+   "source": "kit"
+  },
+  {
+   "kitId": "reggaeton",
+   "kitName": "Reggaetón",
+   "lanes": [
+    {
+     "gmName": "Bass Drum 1",
+     "gmNote": 36,
+     "match": "exact",
+     "name": "Kick",
+     "nameSource": "kit",
+     "role": "kick"
+    },
+    {
+     "gmName": "Acoustic Snare",
+     "gmNote": 38,
+     "match": "exact",
+     "name": "Snare",
+     "nameSource": "kit",
+     "role": "snare"
+    },
+    {
+     "gmName": "Hand Clap",
+     "gmNote": 39,
+     "match": "exact",
+     "name": "Clap",
+     "nameSource": "kit",
+     "role": "clap"
+    },
+    {
+     "gmName": "Closed Hi-Hat",
+     "gmNote": 42,
+     "match": "exact",
+     "name": "Closed Hat",
+     "nameSource": "kit",
+     "role": "hat_closed"
+    },
+    {
+     "gmName": "Open Hi-Hat",
+     "gmNote": 46,
+     "match": "exact",
+     "name": "Open Hat",
+     "nameSource": "kit",
+     "role": "hat_open"
+    },
+    {
+     "gmName": "High Timbale",
+     "gmNote": 65,
+     "match": "exact",
+     "name": "Timbal Hi",
+     "nameSource": "kit",
+     "role": "timbal_hi"
+    },
+    {
+     "gmName": "Low Timbale",
+     "gmNote": 66,
+     "match": "exact",
+     "name": "Timbal Lo",
+     "nameSource": "kit",
+     "role": "timbal_lo"
+    },
+    {
+     "gmName": "Maracas",
+     "gmNote": 70,
+     "match": "approximate",
+     "name": "Shaker",
+     "nameSource": "kit",
+     "role": "shaker"
+    }
+   ],
+   "namesKnown": true,
+   "source": "kit"
+  },
+  {
+   "kitId": "hiphop",
+   "kitName": "Hip-hop",
+   "lanes": [
+    {
+     "gmName": "Bass Drum 1",
+     "gmNote": 36,
+     "match": "exact",
+     "name": "Kick",
+     "nameSource": "kit",
+     "role": "kick"
+    },
+    {
+     "gmName": "Acoustic Snare",
+     "gmNote": 38,
+     "match": "exact",
+     "name": "Snare",
+     "nameSource": "kit",
+     "role": "snare"
+    },
+    {
+     "gmName": "Hand Clap",
+     "gmNote": 39,
+     "match": "exact",
+     "name": "Clap",
+     "nameSource": "kit",
+     "role": "clap"
+    },
+    {
+     "gmName": "Closed Hi-Hat",
+     "gmNote": 42,
+     "match": "exact",
+     "name": "Closed Hat",
+     "nameSource": "kit",
+     "role": "hat_closed"
+    },
+    {
+     "gmName": "Open Hi-Hat",
+     "gmNote": 46,
+     "match": "exact",
+     "name": "Open Hat",
+     "nameSource": "kit",
+     "role": "hat_open"
+    },
+    {
+     "gmName": "Side Stick",
+     "gmNote": 37,
+     "match": "exact",
+     "name": "Rim",
+     "nameSource": "kit",
+     "role": "rim"
+    },
+    {
+     "gmName": "Maracas",
+     "gmNote": 70,
+     "match": "approximate",
+     "name": "Shaker",
+     "nameSource": "kit",
+     "role": "shaker"
+    },
+    {
+     "gmName": "Low Tom",
+     "gmNote": 45,
+     "match": "exact",
+     "name": "Tom",
+     "nameSource": "kit",
+     "role": "tom"
+    }
+   ],
+   "namesKnown": true,
+   "source": "kit"
+  },
+  {
+   "kitId": "electronic",
+   "kitName": "Electrónica",
+   "lanes": [
+    {
+     "gmName": "Bass Drum 1",
+     "gmNote": 36,
+     "match": "exact",
+     "name": "Kick",
+     "nameSource": "kit",
+     "role": "kick"
+    },
+    {
+     "gmName": "Acoustic Snare",
+     "gmNote": 38,
+     "match": "exact",
+     "name": "Snare",
+     "nameSource": "kit",
+     "role": "snare"
+    },
+    {
+     "gmName": "Hand Clap",
+     "gmNote": 39,
+     "match": "exact",
+     "name": "Clap",
+     "nameSource": "kit",
+     "role": "clap"
+    },
+    {
+     "gmName": "Closed Hi-Hat",
+     "gmNote": 42,
+     "match": "exact",
+     "name": "Closed Hat",
+     "nameSource": "kit",
+     "role": "hat_closed"
+    },
+    {
+     "gmName": "Open Hi-Hat",
+     "gmNote": 46,
+     "match": "exact",
+     "name": "Open Hat",
+     "nameSource": "kit",
+     "role": "hat_open"
+    },
+    {
+     "gmName": "Side Stick",
+     "gmNote": 37,
+     "match": "exact",
+     "name": "Rim",
+     "nameSource": "kit",
+     "role": "rim"
+    },
+    {
+     "gmName": "Cowbell",
+     "gmNote": 56,
+     "match": "exact",
+     "name": "Cowbell",
+     "nameSource": "kit",
+     "role": "cowbell"
+    },
+    {
+     "gmName": "Low Tom",
+     "gmNote": 45,
+     "match": "exact",
+     "name": "Tom",
+     "nameSource": "kit",
+     "role": "tom"
+    }
+   ],
+   "namesKnown": true,
+   "source": "kit"
+  },
+  {
+   "kitId": "cauce_dembow",
+   "kitName": "Cauce Dembow",
+   "lanes": [
+    {
+     "gmName": "Bass Drum 1",
+     "gmNote": 36,
+     "match": "exact",
+     "name": "Kick",
+     "nameSource": "kit",
+     "role": "kick"
+    },
+    {
+     "gmName": "Acoustic Snare",
+     "gmNote": 38,
+     "match": "approximate",
+     "name": "Snare + Rim",
+     "nameSource": "kit",
+     "role": "snare"
+    },
+    {
+     "gmName": "Hand Clap",
+     "gmNote": 39,
+     "match": "exact",
+     "name": "Clap",
+     "nameSource": "kit",
+     "role": "clap"
+    },
+    {
+     "gmName": "Closed Hi-Hat",
+     "gmNote": 42,
+     "match": "exact",
+     "name": "Closed Hat",
+     "nameSource": "kit",
+     "role": "hat_closed"
+    },
+    {
+     "gmName": "Open Hi-Hat",
+     "gmNote": 46,
+     "match": "exact",
+     "name": "Open Hat",
+     "nameSource": "kit",
+     "role": "hat_open"
+    },
+    {
+     "gmName": "High Timbale",
+     "gmNote": 65,
+     "match": "approximate",
+     "name": "Timbal",
+     "nameSource": "kit",
+     "role": "timbal"
+    },
+    {
+     "gmName": "Open Hi Conga",
+     "gmNote": 63,
+     "match": "approximate",
+     "name": "Conga",
+     "nameSource": "kit",
+     "role": "conga"
+    },
+    {
+     "gmName": "Cabasa",
+     "gmNote": 69,
+     "match": "approximate",
+     "name": "Güira",
+     "nameSource": "kit",
+     "role": "guiro"
+    }
+   ],
+   "namesKnown": true,
+   "source": "kit"
+  },
+  {
+   "kitId": "cauce_trap",
+   "kitName": "Cauce Trap",
+   "lanes": [
+    {
+     "gmName": "Bass Drum 1",
+     "gmNote": 36,
+     "match": "exact",
+     "name": "Kick",
+     "nameSource": "kit",
+     "role": "kick"
+    },
+    {
+     "gmName": "Acoustic Snare",
+     "gmNote": 38,
+     "match": "exact",
+     "name": "Snare",
+     "nameSource": "kit",
+     "role": "snare"
+    },
+    {
+     "gmName": "Hand Clap",
+     "gmNote": 39,
+     "match": "exact",
+     "name": "Clap",
+     "nameSource": "kit",
+     "role": "clap"
+    },
+    {
+     "gmName": "Closed Hi-Hat",
+     "gmNote": 42,
+     "match": "exact",
+     "name": "Closed Hat",
+     "nameSource": "kit",
+     "role": "hat_closed"
+    },
+    {
+     "gmName": "Open Hi-Hat",
+     "gmNote": 46,
+     "match": "exact",
+     "name": "Open Hat",
+     "nameSource": "kit",
+     "role": "hat_open"
+    },
+    {
+     "gmName": "Side Stick",
+     "gmNote": 37,
+     "match": "exact",
+     "name": "Rim",
+     "nameSource": "kit",
+     "role": "rim"
+    },
+    {
+     "gmName": "",
+     "gmNote": 82,
+     "match": "unmapped",
+     "name": "Snap",
+     "nameSource": "kit",
+     "role": "snap"
+    },
+    {
+     "gmName": "Crash Cymbal 1",
+     "gmNote": 49,
+     "match": "exact",
+     "name": "Crash",
+     "nameSource": "kit",
+     "role": "crash"
+    }
+   ],
+   "namesKnown": true,
+   "source": "kit"
+  },
+  {
+   "kitId": "cauce_boombap",
+   "kitName": "Cauce Boom Bap",
+   "lanes": [
+    {
+     "gmName": "Bass Drum 1",
+     "gmNote": 36,
+     "match": "exact",
+     "name": "Kick",
+     "nameSource": "kit",
+     "role": "kick"
+    },
+    {
+     "gmName": "Acoustic Snare",
+     "gmNote": 38,
+     "match": "exact",
+     "name": "Snare",
+     "nameSource": "kit",
+     "role": "snare"
+    },
+    {
+     "gmName": "Hand Clap",
+     "gmNote": 39,
+     "match": "approximate",
+     "name": "Snap",
+     "nameSource": "kit",
+     "role": "snap"
+    },
+    {
+     "gmName": "Closed Hi-Hat",
+     "gmNote": 42,
+     "match": "exact",
+     "name": "Closed Hat",
+     "nameSource": "kit",
+     "role": "hat_closed"
+    },
+    {
+     "gmName": "Open Hi-Hat",
+     "gmNote": 46,
+     "match": "exact",
+     "name": "Open Hat",
+     "nameSource": "kit",
+     "role": "hat_open"
+    },
+    {
+     "gmName": "Side Stick",
+     "gmNote": 37,
+     "match": "exact",
+     "name": "Rim",
+     "nameSource": "kit",
+     "role": "rim"
+    },
+    {
+     "gmName": "Maracas",
+     "gmNote": 70,
+     "match": "approximate",
+     "name": "Shaker",
+     "nameSource": "kit",
+     "role": "shaker"
+    },
+    {
+     "gmName": "Crash Cymbal 1",
+     "gmNote": 49,
+     "match": "exact",
+     "name": "Crash",
+     "nameSource": "kit",
+     "role": "crash"
+    }
+   ],
+   "namesKnown": true,
+   "source": "kit"
+  },
+  {
+   "kitId": "cauce_pop",
+   "kitName": "Cauce Pop",
+   "lanes": [
+    {
+     "gmName": "Bass Drum 1",
+     "gmNote": 36,
+     "match": "exact",
+     "name": "Kick",
+     "nameSource": "kit",
+     "role": "kick"
+    },
+    {
+     "gmName": "Acoustic Snare",
+     "gmNote": 38,
+     "match": "approximate",
+     "name": "Snare + Clap",
+     "nameSource": "kit",
+     "role": "snare"
+    },
+    {
+     "gmName": "Hand Clap",
+     "gmNote": 39,
+     "match": "exact",
+     "name": "Clap",
+     "nameSource": "kit",
+     "role": "clap"
+    },
+    {
+     "gmName": "Closed Hi-Hat",
+     "gmNote": 42,
+     "match": "exact",
+     "name": "Closed Hat",
+     "nameSource": "kit",
+     "role": "hat_closed"
+    },
+    {
+     "gmName": "Open Hi-Hat",
+     "gmNote": 46,
+     "match": "exact",
+     "name": "Open Hat",
+     "nameSource": "kit",
+     "role": "hat_open"
+    },
+    {
+     "gmName": "",
+     "gmNote": 82,
+     "match": "unmapped",
+     "name": "Perc",
+     "nameSource": "kit",
+     "role": "unknown"
+    },
+    {
+     "gmName": "Tambourine",
+     "gmNote": 54,
+     "match": "exact",
+     "name": "Tambourine",
+     "nameSource": "kit",
+     "role": "tambourine"
+    },
+    {
+     "gmName": "Crash Cymbal 1",
+     "gmNote": 49,
+     "match": "exact",
+     "name": "Crash",
+     "nameSource": "kit",
+     "role": "crash"
+    }
+   ],
+   "namesKnown": true,
+   "source": "kit"
+  },
+  {
+   "kitId": "cauce_crudo",
+   "kitName": "Cauce Crudo",
+   "lanes": [
+    {
+     "gmName": "Bass Drum 1",
+     "gmNote": 36,
+     "match": "exact",
+     "name": "Kick",
+     "nameSource": "kit",
+     "role": "kick"
+    },
+    {
+     "gmName": "Acoustic Snare",
+     "gmNote": 38,
+     "match": "exact",
+     "name": "Snare",
+     "nameSource": "kit",
+     "role": "snare"
+    },
+    {
+     "gmName": "Hand Clap",
+     "gmNote": 39,
+     "match": "exact",
+     "name": "Clap",
+     "nameSource": "kit",
+     "role": "clap"
+    },
+    {
+     "gmName": "Closed Hi-Hat",
+     "gmNote": 42,
+     "match": "exact",
+     "name": "Closed Hat",
+     "nameSource": "kit",
+     "role": "hat_closed"
+    },
+    {
+     "gmName": "Open Hi-Hat",
+     "gmNote": 46,
+     "match": "exact",
+     "name": "Open Hat",
+     "nameSource": "kit",
+     "role": "hat_open"
+    },
+    {
+     "gmName": "Side Stick",
+     "gmNote": 37,
+     "match": "exact",
+     "name": "Rim",
+     "nameSource": "kit",
+     "role": "rim"
+    },
+    {
+     "gmName": "Maracas",
+     "gmNote": 70,
+     "match": "approximate",
+     "name": "Shaker",
+     "nameSource": "kit",
+     "role": "shaker"
+    },
+    {
+     "gmName": "Crash Cymbal 1",
+     "gmNote": 49,
+     "match": "exact",
+     "name": "Crash",
+     "nameSource": "kit",
+     "role": "crash"
+    }
+   ],
+   "namesKnown": true,
+   "source": "kit"
+  },
+  {
+   "kitId": "cauce_jazz",
+   "kitName": "Cauce Jazz",
+   "lanes": [
+    {
+     "gmName": "Bass Drum 1",
+     "gmNote": 36,
+     "match": "exact",
+     "name": "Kick",
+     "nameSource": "kit",
+     "role": "kick"
+    },
+    {
+     "gmName": "Acoustic Snare",
+     "gmNote": 38,
+     "match": "approximate",
+     "name": "Brush Snare",
+     "nameSource": "kit",
+     "role": "snare"
+    },
+    {
+     "gmName": "Hand Clap",
+     "gmNote": 39,
+     "match": "approximate",
+     "name": "Snap",
+     "nameSource": "kit",
+     "role": "snap"
+    },
+    {
+     "gmName": "Ride Cymbal 1",
+     "gmNote": 51,
+     "match": "exact",
+     "name": "Ride",
+     "nameSource": "kit",
+     "role": "ride"
+    },
+    {
+     "gmName": "Ride Cymbal 2",
+     "gmNote": 59,
+     "match": "approximate",
+     "name": "Open Ride",
+     "nameSource": "kit",
+     "role": "ride_open"
+    },
+    {
+     "gmName": "Side Stick",
+     "gmNote": 37,
+     "match": "exact",
+     "name": "Cross-stick",
+     "nameSource": "kit",
+     "role": "rim"
+    },
+    {
+     "gmName": "",
+     "gmNote": 82,
+     "match": "unmapped",
+     "name": "Brush",
+     "nameSource": "kit",
+     "role": "unknown"
+    },
+    {
+     "gmName": "Crash Cymbal 1",
+     "gmNote": 49,
+     "match": "exact",
+     "name": "Crash",
+     "nameSource": "kit",
+     "role": "crash"
+    }
+   ],
+   "namesKnown": true,
+   "source": "kit"
+  },
+  {
+   "kitId": "cauce_oscuro",
+   "kitName": "Cauce Oscuro",
+   "lanes": [
+    {
+     "gmName": "Bass Drum 1",
+     "gmNote": 36,
+     "match": "exact",
+     "name": "Kick",
+     "nameSource": "kit",
+     "role": "kick"
+    },
+    {
+     "gmName": "Acoustic Snare",
+     "gmNote": 38,
+     "match": "exact",
+     "name": "Snare",
+     "nameSource": "kit",
+     "role": "snare"
+    },
+    {
+     "gmName": "Hand Clap",
+     "gmNote": 39,
+     "match": "exact",
+     "name": "Clap",
+     "nameSource": "kit",
+     "role": "clap"
+    },
+    {
+     "gmName": "Closed Hi-Hat",
+     "gmNote": 42,
+     "match": "exact",
+     "name": "Closed Hat",
+     "nameSource": "kit",
+     "role": "hat_closed"
+    },
+    {
+     "gmName": "Open Hi-Hat",
+     "gmNote": 46,
+     "match": "exact",
+     "name": "Open Hat",
+     "nameSource": "kit",
+     "role": "hat_open"
+    },
+    {
+     "gmName": "Side Stick",
+     "gmNote": 37,
+     "match": "exact",
+     "name": "Rim",
+     "nameSource": "kit",
+     "role": "rim"
+    },
+    {
+     "gmName": "Low Tom",
+     "gmNote": 45,
+     "match": "exact",
+     "name": "Low Tom",
+     "nameSource": "kit",
+     "role": "tom"
+    },
+    {
+     "gmName": "Crash Cymbal 1",
+     "gmNote": 49,
+     "match": "exact",
+     "name": "Crash",
+     "nameSource": "kit",
+     "role": "crash"
+    }
+   ],
+   "namesKnown": true,
+   "source": "kit"
+  }
+ ],
+ "notes": [
+  [
+   100,
+   3840,
+   60,
+   90
+  ],
+  [
+   200,
+   440,
+   64,
+   90
+  ]
+ ],
+ "pattern": [
+  [
+   0,
+   240,
+   0,
+   120
+  ],
+  [
+   2400,
+   2640,
+   0,
+   110
+  ],
+  [
+   960,
+   1200,
+   1,
+   115
+  ],
+  [
+   2880,
+   2940,
+   1,
+   72
+  ],
+  [
+   2940,
+   3000,
+   1,
+   81
+  ],
+  [
+   3000,
+   3060,
+   1,
+   91
+  ],
+  [
+   3060,
+   3120,
+   1,
+   100
+  ],
+  [
+   0,
+   240,
+   3,
+   95
+  ],
+  [
+   284,
+   524,
+   3,
+   70
+  ],
+  [
+   480,
+   720,
+   3,
+   95
+  ],
+  [
+   764,
+   1004,
+   3,
+   70
+  ],
+  [
+   960,
+   1200,
+   3,
+   95
+  ],
+  [
+   1244,
+   1484,
+   3,
+   70
+  ],
+  [
+   1440,
+   1680,
+   3,
+   95
+  ],
+  [
+   1724,
+   1844,
+   3,
+   50
+  ],
+  [
+   1844,
+   1964,
+   3,
+   70
+  ],
+  [
+   1920,
+   2160,
+   3,
+   95
+  ],
+  [
+   2204,
+   2444,
+   3,
+   70
+  ],
+  [
+   2400,
+   2640,
+   3,
+   95
+  ],
+  [
+   2684,
+   2924,
+   3,
+   70
+  ],
+  [
+   2880,
+   3120,
+   3,
+   95
+  ],
+  [
+   3164,
+   3404,
+   3,
+   70
+  ],
+  [
+   3360,
+   3440,
+   3,
+   68
+  ],
+  [
+   3440,
+   3520,
+   3,
+   82
+  ],
+  [
+   3520,
+   3600,
+   3,
+   95
+  ],
+  [
+   3644,
+   3884,
+   3,
+   70
+  ],
+  [
+   3840,
+   4080,
+   0,
+   120
+  ],
+  [
+   6240,
+   6480,
+   0,
+   110
+  ],
+  [
+   4800,
+   5040,
+   1,
+   115
+  ],
+  [
+   6720,
+   6780,
+   1,
+   72
+  ],
+  [
+   6780,
+   6840,
+   1,
+   81
+  ],
+  [
+   6840,
+   6900,
+   1,
+   91
+  ],
+  [
+   6900,
+   6960,
+   1,
+   100
+  ],
+  [
+   3840,
+   4080,
+   3,
+   95
+  ],
+  [
+   4124,
+   4364,
+   3,
+   70
+  ],
+  [
+   4320,
+   4560,
+   3,
+   95
+  ],
+  [
+   4604,
+   4844,
+   3,
+   70
+  ],
+  [
+   4800,
+   5040,
+   3,
+   95
+  ],
+  [
+   5084,
+   5324,
+   3,
+   70
+  ],
+  [
+   5280,
+   5520,
+   3,
+   95
+  ],
+  [
+   5564,
+   5684,
+   3,
+   50
+  ],
+  [
+   5684,
+   5804,
+   3,
+   70
+  ],
+  [
+   5760,
+   6000,
+   3,
+   95
+  ],
+  [
+   6044,
+   6284,
+   3,
+   70
+  ],
+  [
+   6240,
+   6480,
+   3,
+   95
+  ],
+  [
+   6524,
+   6764,
+   3,
+   70
+  ],
+  [
+   6720,
+   6960,
+   3,
+   95
+  ],
+  [
+   7004,
+   7244,
+   3,
+   70
+  ],
+  [
+   7200,
+   7280,
+   3,
+   68
+  ],
+  [
+   7280,
+   7360,
+   3,
+   82
+  ],
+  [
+   7360,
+   7440,
+   3,
+   95
+  ],
+  [
+   7484,
+   7724,
+   3,
+   70
+  ],
+  [
+   7680,
+   7920,
+   0,
+   120
+  ],
+  [
+   10080,
+   10320,
+   0,
+   110
+  ],
+  [
+   8640,
+   8880,
+   1,
+   115
+  ],
+  [
+   10560,
+   10620,
+   1,
+   72
+  ],
+  [
+   10620,
+   10680,
+   1,
+   81
+  ],
+  [
+   10680,
+   10740,
+   1,
+   91
+  ],
+  [
+   10740,
+   10800,
+   1,
+   100
+  ],
+  [
+   7680,
+   7920,
+   3,
+   95
+  ],
+  [
+   7964,
+   8204,
+   3,
+   70
+  ],
+  [
+   8160,
+   8400,
+   3,
+   95
+  ],
+  [
+   8444,
+   8684,
+   3,
+   70
+  ],
+  [
+   8640,
+   8880,
+   3,
+   95
+  ],
+  [
+   8924,
+   9164,
+   3,
+   70
+  ],
+  [
+   9120,
+   9360,
+   3,
+   95
+  ],
+  [
+   9404,
+   9524,
+   3,
+   50
+  ],
+  [
+   9524,
+   9644,
+   3,
+   70
+  ],
+  [
+   9600,
+   9840,
+   3,
+   95
+  ],
+  [
+   9884,
+   10124,
+   3,
+   70
+  ],
+  [
+   10080,
+   10320,
+   3,
+   95
+  ],
+  [
+   10364,
+   10604,
+   3,
+   70
+  ],
+  [
+   10560,
+   10800,
+   3,
+   95
+  ],
+  [
+   10844,
+   11084,
+   3,
+   70
+  ],
+  [
+   11040,
+   11120,
+   3,
+   68
+  ],
+  [
+   11120,
+   11200,
+   3,
+   82
+  ],
+  [
+   11200,
+   11280,
+   3,
+   95
+  ],
+  [
+   11324,
+   11564,
+   3,
+   70
+  ],
+  [
+   11520,
+   11760,
+   0,
+   120
+  ],
+  [
+   11520,
+   11760,
+   3,
+   95
+  ],
+  [
+   11804,
+   12044,
+   3,
+   70
+  ],
+  [
+   12000,
+   12220,
+   3,
+   95
+  ]
+ ],
+ "unknown": {
+  "lanes": [
+   {
+    "gmNote": 82,
+    "match": "unmapped",
+    "name": "Carril 1",
+    "nameSource": "fallback",
+    "role": "unknown"
+   },
+   {
+    "gmNote": 83,
+    "match": "unmapped",
+    "name": "Carril 2",
+    "nameSource": "fallback",
+    "role": "unknown"
+   },
+   {
+    "gmNote": 84,
+    "match": "unmapped",
+    "name": "Carril 3",
+    "nameSource": "fallback",
+    "role": "unknown"
+   },
+   {
+    "gmNote": 85,
+    "match": "unmapped",
+    "name": "Carril 4",
+    "nameSource": "fallback",
+    "role": "unknown"
+   },
+   {
+    "gmNote": 86,
+    "match": "unmapped",
+    "name": "Carril 5",
+    "nameSource": "fallback",
+    "role": "unknown"
+   },
+   {
+    "gmNote": 87,
+    "match": "unmapped",
+    "name": "Carril 6",
+    "nameSource": "fallback",
+    "role": "unknown"
+   },
+   {
+    "gmNote": 88,
+    "match": "unmapped",
+    "name": "Carril 7",
+    "nameSource": "fallback",
+    "role": "unknown"
+   },
+   {
+    "gmNote": 89,
+    "match": "unmapped",
+    "name": "Carril 8",
+    "nameSource": "fallback",
+    "role": "unknown"
+   }
+  ],
+  "namesKnown": false,
+  "source": "unknown"
+ }
+}
