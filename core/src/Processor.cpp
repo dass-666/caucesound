@@ -58,7 +58,7 @@ public:
             for (int c = 0; c < numChannels; ++c) io[c][i] *= current;
         }
     }
-    std::vector<ParameterInfo> parameters() const override { return { { "gainDb", "Gain", -60.0f, 12.0f, 0.0f, {} } }; }
+    std::vector<ParameterInfo> parameters() const override { return { { "gainDb", "Gain", -60.0f, 12.0f, 0.0f } }; }
     void setParameter (int index, float v) override { if (index == 0) gainDb.store (v); }
     float getParameter (int index) const override { return index == 0 ? gainDb.load() : 0.0f; }
 

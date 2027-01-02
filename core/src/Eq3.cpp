@@ -82,19 +82,17 @@ Eq3Processor::Eq3Processor()
 
 std::vector<ParameterInfo> Eq3Processor::parameters() const
 {
+    // Los valores permitidos (pasos) están en eq3::kFrequencies y en kMinGainDb/kGainStepDb; setParameter ajusta
+    // cualquier valor al paso más cercano.
     static const char* ids[] = { "lowFreq", "lowGain", "midFreq", "midGain", "highFreq", "highGain" };
     static const char* names[] = { "Low freq", "Low gain", "Mid freq", "Mid gain", "High freq", "High gain" };
     std::vector<ParameterInfo> out;
     for (int b = 0; b < eq3::kBands; ++b)
     {
-        ParameterInfo f { ids[2 * b], names[2 * b], eq3::kFrequencies[b][0], eq3::kFrequencies[b][eq3::kFreqSteps - 1], eq3::kDefaultFrequency[b], {} };
-        f.steps.assign (std::begin (eq3::kFrequencies[b]), std::end (eq3::kFrequencies[b]));
-        out.push_back (f);
-        ParameterInfo g { ids[2 * b + 1], names[2 * b + 1], eq3::kMinGainDb, eq3::kMaxGainDb, 0.0f, {} };
-        for (float v = eq3::kMinGainDb; v <= eq3::kMaxGainDb; v += eq3::kGainStepDb) g.steps.push_back (v);
-        out.push_back (g);
+        out.push_back ({ ids[2 * b], names[2 * b], eq3::kFrequencies[b][0], eq3::kFrequencies[b][eq3::kFreqSteps - 1], eq3::kDefaultFrequency[b] });
+        out.push_back ({ ids[2 * b + 1], names[2 * b + 1], eq3::kMinGainDb, eq3::kMaxGainDb, 0.0f });
     }
-    out.push_back ({ "bypass", "Bypass", 0.0f, 1.0f, 0.0f, { 0.0f, 1.0f } });
+    out.push_back ({ "bypass", "Bypass", 0.0f, 1.0f, 0.0f });
     return out;
 }
 

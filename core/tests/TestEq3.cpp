@@ -265,7 +265,7 @@ TEST (eq3_settings_snap_persist_and_reject_bad_state)
     CHECK (q.getParameter (Eq3Processor::LowGain) == 6.0f); // un estado malo no cambia nada
 
     const auto ps = p.parameters();
-    CHECK (ps.size() == (size_t) Eq3Processor::NumParams && ps[0].id == "lowFreq" && ps[0].steps.size() == 5 && ps[1].steps.size() == 13);
+    CHECK (ps.size() == (size_t) Eq3Processor::NumParams && ps[0].id == "lowFreq" && ps[0].minValue == 50.0f && ps[0].maxValue == 400.0f && ps[1].minValue == -12.0f);
     CHECK (createProcessor ("cs.eq3") != nullptr);
 }
 
