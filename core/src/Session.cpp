@@ -23,6 +23,7 @@ int64_t nowMs()
 }
 constexpr size_t kMaxUndo = 100;
 constexpr int kProcessorMaxBlock = 4096;
+constexpr int kMaxInsertsPerTrack = 8;
 const char* kProjectFile = "project.json";
 } // namespace
 
@@ -148,6 +149,7 @@ void Session::pushUndo()
 OpResult Session::finishEditLocked()
 {
     touchLocked();
+    syncInsertStatesLocked();
     rebuildGraph();
     return {};
 }
@@ -215,8 +217,33 @@ void Session::rebuildGraph()
         }
         g->tracks.push_back (std::move (tr));
     }
+    // Instancias de inserciones que ya no están en el modelo. El grafo anterior las mantiene vivas hasta que el
+    // motor lo retira, y se liberan en el hilo de control (collectGarbage), nunca en el de audio.
+    for (auto it = insertInstances.begin(); it != insertInstances.end();)
+    {
+        bool used = false;
+        for (const auto& t : proj.tracks) for (const auto& ins : t.inserts) used |= ins.id == it->first;
+        it = used && it->second ? std::next (it) : insertInstances.erase (it);
+    }
     applyMixerParams();
     engine.publish (std::move (g));
+}
+
+// Los ajustes en vivo de los procesadores son la referencia (como la mezcla): tras deshacer/rehacer o antes de
+// cambiar el grafo se copian al modelo para que se guarden y no se pierdan.
+void Session::syncInsertStatesLocked()
+{
+    for (auto& t : proj.tracks)
+        for (auto& ins : t.inserts)
+            if (auto it = insertInstances.find (ins.id); it != insertInstances.end() && it->second) ins.state = it->second->saveState();
+}
+
+InsertModel* Session::findInsertLocked (const std::string& insertId)
+{
+    for (auto& t : proj.tracks)
+        for (auto& ins : t.inserts)
+            if (ins.id == insertId) return &ins;
+    return nullptr;
 }
 
 void Session::applyMixerParams()
@@ -504,6 +531,76 @@ OpResult Session::setMasterDb (float db)
     touchLocked();
     applyMixerParams();
     return {};
+}
+
+// --- Efectos de pista ----------------------------------------------------------------------------------------------
+OpResult Session::addInsert (const std::string& trackId, const std::string& type)
+{
+    std::lock_guard<std::recursive_mutex> l (mtx);
+    if (! open) return OpResult::fail ("no hay proyecto abierto");
+    TrackModel* t = proj.findTrack (trackId);
+    if (! t) return OpResult::fail ("pista no encontrada");
+    if (t->inserts.size() >= (size_t) kMaxInsertsPerTrack) return OpResult::fail ("límite de efectos por pista alcanzado");
+    ProcessorPtr fx = createProcessor (type);
+    if (! fx) return OpResult::fail ("tipo de efecto desconocido: " + type);
+    pushUndo();
+    t = proj.findTrack (trackId);
+    InsertModel ins;
+    ins.id = newId ("ins");
+    ins.type = type;
+    ins.state = fx->saveState();
+    t->inserts.push_back (ins);
+    fx->prepare (proj.sampleRate, kProcessorMaxBlock);
+    insertInstances[ins.id] = fx;
+    finishEditLocked();
+    OpResult r;
+    r.id = ins.id;
+    return r;
+}
+
+OpResult Session::removeInsert (const std::string& insertId)
+{
+    std::lock_guard<std::recursive_mutex> l (mtx);
+    for (size_t ti = 0; ti < proj.tracks.size(); ++ti)
+    {
+        auto& v = proj.tracks[ti].inserts;
+        auto it = std::find_if (v.begin(), v.end(), [&] (const InsertModel& i) { return i.id == insertId; });
+        if (it == v.end()) continue;
+        syncInsertStatesLocked(); // el deshacer recupera el efecto con sus ajustes actuales
+        pushUndo();
+        auto& v2 = proj.tracks[ti].inserts;
+        v2.erase (std::find_if (v2.begin(), v2.end(), [&] (const InsertModel& i) { return i.id == insertId; }));
+        return finishEditLocked();
+    }
+    return OpResult::fail ("efecto no encontrado");
+}
+
+OpResult Session::setInsertParam (const std::string& insertId, const std::string& paramId, float value)
+{
+    std::lock_guard<std::recursive_mutex> l (mtx);
+    InsertModel* ins = findInsertLocked (insertId);
+    if (! ins) return OpResult::fail ("efecto no encontrado");
+    if (! std::isfinite (value)) return OpResult::fail ("valor no válido");
+    ProcessorPtr& fx = insertInstances[ins->id];
+    if (! fx)
+    {
+        fx = createProcessor (ins->type);
+        if (! fx) { insertInstances.erase (ins->id); return OpResult::fail ("tipo de efecto desconocido: " + ins->type); }
+        if (! ins->state.empty()) fx->loadState (ins->state);
+        fx->prepare (proj.sampleRate, kProcessorMaxBlock);
+    }
+    const auto ps = fx->parameters();
+    for (size_t i = 0; i < ps.size(); ++i)
+    {
+        if (ps[i].id != paramId) continue;
+        fx->setParameter ((int) i, std::clamp (value, ps[i].minValue, ps[i].maxValue));
+        ins->state = fx->saveState();
+        touchLocked();
+        OpResult r;
+        r.id = ins->id;
+        return r;
+    }
+    return OpResult::fail ("parámetro desconocido: " + paramId);
 }
 
 // --- Clips --------------------------------------------------------------------------------------------------------

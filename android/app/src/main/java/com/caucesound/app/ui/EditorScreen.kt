@@ -87,6 +87,7 @@ import com.caucesound.app.DawViewModel
 import com.caucesound.app.R
 import com.caucesound.app.audio.AudioGuard
 import com.caucesound.app.audio.NativeEngine
+import com.caucesound.app.data.Eq3
 import com.caucesound.app.data.MusicTime
 import com.caucesound.app.data.ProjectState
 import com.caucesound.app.data.SAMPLE_RATE
@@ -161,7 +162,7 @@ fun EditorScreen(vm: DawViewModel, state: ProjectState, requestMic: (() -> Unit)
                     Spacer(Modifier.height(RULER_HEIGHT).fillMaxWidth().background(Palette.Surface))
                     state.tracks.forEachIndexed { i, t ->
                         TrackHeader(t, meters.getOrElse(i + 1) { 0f }, vm, onImport = { importTrack = t.id; importer.launch(arrayOf("audio/*")) },
-                            onRename = { dialog = "rename:${t.id}" })
+                            onRename = { dialog = "rename:${t.id}" }, onEq = { dialog = "eq:${t.id}" })
                     }
                     if (state.tracks.size < 32) {
                         val trackName = stringResource(R.string.default_track_name)
@@ -217,7 +218,10 @@ fun EditorScreen(vm: DawViewModel, state: ProjectState, requestMic: (() -> Unit)
         }
         "settings" -> SettingsDialog(vm, state, requestMic, onDismiss = { dialog = null })
         null -> {}
-        else -> if (d.startsWith("rename:")) {
+        else -> if (d.startsWith("eq:")) {
+            val t = state.tracks.firstOrNull { it.id == d.removePrefix("eq:") }
+            if (t == null) dialog = null else EqDialog(t, vm, onDismiss = { dialog = null })
+        } else if (d.startsWith("rename:")) {
             val id = d.removePrefix("rename:")
             val t = state.tracks.firstOrNull { it.id == id }
             if (t == null) dialog = null else RenameDialog(t.name, onDismiss = { dialog = null }, onDelete = { vm.removeTrack(id); dialog = null }) { vm.renameTrack(id, it); dialog = null }
@@ -259,7 +263,7 @@ private fun ToggleIcon(icon: ImageVector, desc: String, on: Boolean, onClick: ()
 }
 
 @Composable
-private fun TrackHeader(t: TrackState, meter: Float, vm: DawViewModel, onImport: () -> Unit, onRename: () -> Unit) {
+private fun TrackHeader(t: TrackState, meter: Float, vm: DawViewModel, onImport: () -> Unit, onRename: () -> Unit, onEq: () -> Unit) {
     var vol by remember(t.id, t.volumeDb) { mutableFloatStateOf(t.volumeDb.coerceIn(-60f, 6f)) }
     var pan by remember(t.id, t.pan) { mutableFloatStateOf(t.pan) }
     Row(Modifier.width(HEADER_WIDTH).height(TRACK_HEIGHT).background(Palette.Surface).border(0.5.dp, Palette.Grid)) {
@@ -267,6 +271,15 @@ private fun TrackHeader(t: TrackState, meter: Float, vm: DawViewModel, onImport:
         Column(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 2.dp), verticalArrangement = Arrangement.SpaceEvenly) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t.name, Modifier.weight(1f).clickable(onClick = onRename), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+                // EQ: resaltado si la pista tiene ecualizador activo, atenuado si está en bypass o no hay.
+                val eq = t.eq
+                val eqOn = eq != null && eq.param(Eq3.BYPASS, 0f) < 0.5f
+                Box(
+                    Modifier.padding(end = 6.dp).size(28.dp, 20.dp)
+                        .background(if (eqOn) Palette.Accent else Palette.SurfaceHigh, RoundedCornerShape(4.dp))
+                        .clickable(onClick = onEq),
+                    contentAlignment = Alignment.Center,
+                ) { Text("EQ", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (eqOn) Color.Black else if (eq != null) Palette.Text else Palette.TextDim) }
                 Icon(Icons.Default.FileUpload, stringResource(R.string.import_audio), Modifier.size(20.dp).clickable(onClick = onImport), tint = Palette.TextDim)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -424,4 +437,68 @@ private fun SettingsDialog(vm: DawViewModel, s: ProjectState, requestMic: (() ->
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
     )
+}
+
+// ----------------------------------------------------------------------------------------------------------------
+/** Ecualizador de tres bandas de una pista: frecuencias por pasos, ganancia de -12 a +12 dB y bypass. */
+@Composable
+private fun EqDialog(t: TrackState, vm: DawViewModel, onDismiss: () -> Unit) {
+    val eq = t.eq
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.eq_title) + " · " + t.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        text = {
+            if (eq == null) {
+                Text(stringResource(R.string.eq_add_note), color = Palette.TextDim, fontSize = 13.sp)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val bandNames = listOf(R.string.eq_low, R.string.eq_mid, R.string.eq_high)
+                    Eq3.BANDS.forEachIndexed { i, b -> EqBand(eq, b, stringResource(bandNames[i]), vm) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val bypass = eq.param(Eq3.BYPASS, 0f) >= 0.5f
+                        Text(stringResource(R.string.eq_active), Modifier.weight(1f))
+                        Switch(!bypass, { on -> vm.setInsertParam(eq.id, Eq3.BYPASS, if (on) 0f else 1f) })
+                    }
+                    Row {
+                        TextButton(onClick = { Eq3.BANDS.forEach { b -> vm.setInsertParam(eq.id, b.gainParam, 0f) } }) { Text(stringResource(R.string.eq_flat)) }
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { vm.removeInsert(eq.id); onDismiss() }) { Text(stringResource(R.string.eq_remove), color = Palette.Record) }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (eq == null) TextButton(onClick = { vm.addEq(t.id) }) { Text(stringResource(R.string.eq_add)) }
+            else TextButton(onClick = onDismiss) { Text("OK") }
+        },
+        dismissButton = { if (eq == null) TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun EqBand(eq: com.caucesound.app.data.InsertState, b: Eq3.Band, name: String, vm: DawViewModel) {
+    val freq = eq.param(b.freqParam, b.defaultFrequency)
+    var gain by remember(eq.id, b.gainParam, eq.param(b.gainParam, 0f)) { mutableFloatStateOf(eq.param(b.gainParam, 0f)) }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(name, Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("%+d dB".format(Eq3.snapGain(gain).toInt()), fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (f in b.frequencies) {
+                val sel = f == freq
+                Box(
+                    Modifier.weight(1f).height(26.dp).background(if (sel) Palette.Accent else Palette.SurfaceHigh, RoundedCornerShape(4.dp))
+                        .clickable { vm.setInsertParam(eq.id, b.freqParam, f) },
+                    contentAlignment = Alignment.Center,
+                ) { Text(Eq3.formatFrequency(f), fontSize = 11.sp, color = if (sel) Color.Black else Palette.Text) }
+            }
+        }
+        Slider(
+            gain,
+            { v -> val g = Eq3.snapGain(v); if (g != Eq3.snapGain(gain)) vm.setInsertParamLive(eq.id, b.gainParam, g); gain = g },
+            valueRange = Eq3.MIN_GAIN..Eq3.MAX_GAIN, steps = Eq3.GAIN_SLIDER_STEPS, onValueChangeFinished = vm::commitMixer,
+            colors = SliderDefaults.colors(thumbColor = Palette.Text, activeTrackColor = Palette.Accent),
+        )
+    }
 }

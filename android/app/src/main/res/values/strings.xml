@@ -18,6 +18,15 @@
     <string name="delete_track">Delete track</string>
     <string name="duplicate">Duplicate</string>
     <string name="exclusive">exclusive</string>
+    <string name="eq_active">EQ on</string>
+    <string name="eq_add">Add EQ</string>
+    <string name="eq_add_note">This track has no equalizer. The 3-band EQ has stepped frequencies and ±12 dB per band; larger boosts or cuts use a narrower bell.</string>
+    <string name="eq_flat">Flat</string>
+    <string name="eq_high">High</string>
+    <string name="eq_low">Low</string>
+    <string name="eq_mid">Mid</string>
+    <string name="eq_remove">Remove EQ</string>
+    <string name="eq_title">3-band EQ</string>
     <string name="export">Export</string>
     <string name="export_note">Exports the full mix (with volume, pan, mute and solo) as a WAV file. The metronome is not included.</string>
     <string name="export_wav">Export WAV</string>

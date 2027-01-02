@@ -61,6 +61,13 @@ public:
     OpResult setTrackArmed (const std::string& trackId, bool on);
     OpResult setMasterDb (float db);
 
+    // --- Efectos de pista (inserciones) ---------------------------------------------------------------------------
+    // Añadir y quitar entran en deshacer. Los ajustes, como la mezcla, se aplican al instante (atómicos, el
+    // procesador los suaviza) y no entran en deshacer; sí se guardan en el proyecto.
+    OpResult addInsert (const std::string& trackId, const std::string& type); // id = ins_...
+    OpResult removeInsert (const std::string& insertId);
+    OpResult setInsertParam (const std::string& insertId, const std::string& paramId, float value);
+
     // --- Clips (con deshacer) ------------------------------------------------------------------------------------
     // Importa un WAV (lo convierte a la frecuencia del proyecto y lo copia a audio/). atFrame < 0 = posición actual.
     OpResult importWav (const std::string& path, const std::string& trackId, Frame atFrame, const std::string& displayName = {});
@@ -115,6 +122,8 @@ private:
     void pushUndo();
     void rebuildGraph();
     void applyMixerParams();
+    void syncInsertStatesLocked();
+    InsertModel* findInsertLocked (const std::string& insertId);
     OpResult loadSourceLocked (const SourceRef& ref, bool* ok);
     std::shared_ptr<Source> makeSource (std::shared_ptr<const AudioData> audio) const;
     void recoverRecordingsLocked (LoadReport* report);

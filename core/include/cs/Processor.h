@@ -18,6 +18,7 @@ struct ParameterInfo
 {
     std::string id, name;
     float minValue = 0, maxValue = 1, defaultValue = 0;
+    std::vector<float> steps; // valores permitidos (vacío = continuo); setParameter ajusta al más cercano
 };
 
 class AudioProcessor

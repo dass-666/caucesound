@@ -84,6 +84,10 @@ std::string handleCommand (Session& s, Engine& e, const std::string& request)
         if (cmd == "setSolo") return result (s.setTrackSolo (str ("trackId"), flag ("on"))).dump();
         if (cmd == "setArmed") return result (s.setTrackArmed (str ("trackId"), flag ("on"))).dump();
         if (cmd == "setMaster") return result (s.setMasterDb ((float) num ("db"))).dump();
+        if (cmd == "addInsert") return result (s.addInsert (str ("trackId"), str ("type"))).dump();
+        if (cmd == "removeInsert") return result (s.removeInsert (str ("insertId"))).dump();
+        if (cmd == "setInsertParam") return result (s.setInsertParam (str ("insertId"), str ("param"), (float) num ("value"))).dump();
+        if (cmd == "processorTypes") return json { { "ok", true }, { "types", availableProcessorTypes() } }.dump();
         if (cmd == "importWav") return result (s.importWav (str ("path"), str ("trackId"), frame ("at", -1), str ("name"))).dump();
         if (cmd == "moveClip") return result (s.moveClip (str ("clipId"), frame ("start"), str ("trackId"))).dump();
         if (cmd == "trimClip") return result (s.trimClip (str ("clipId"), frame ("start"), frame ("length"))).dump();

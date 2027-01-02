@@ -3,6 +3,7 @@
 add_library(cs_core STATIC
     src/Api.cpp
     src/Engine.cpp
+    src/Eq3.cpp
     src/Processor.cpp
     src/Project.cpp
     src/Resampler.cpp
