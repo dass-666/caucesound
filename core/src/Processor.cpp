@@ -1,6 +1,7 @@
 #include "cs/Processor.h"
 
 #include "cs/Eq3.h"
+#include "cs/Eq4.h"
 
 #include <nlohmann/json.hpp>
 
@@ -73,8 +74,9 @@ ProcessorPtr createProcessor (const std::string& typeId)
 {
     if (typeId == "cs.gain") return std::make_shared<GainProcessor>();
     if (typeId == "cs.eq3") return std::make_shared<Eq3Processor>();
+    if (typeId == "cs.eq4") return std::make_shared<Eq4Processor>();
     return nullptr;
 }
 
-std::vector<std::string> availableProcessorTypes() { return { "cs.gain", "cs.eq3" }; }
+std::vector<std::string> availableProcessorTypes() { return { "cs.gain", "cs.eq3", "cs.eq4" }; }
 } // namespace cs
