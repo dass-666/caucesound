@@ -130,3 +130,19 @@ Más `bypass` (0/1). Cualquier valor se ajusta al paso permitido más cercano (f
   por atómicos. Una entrada NaN/inf no deja el filtro inservible.
 - **Interfaz Android:** botón «EQ» en la cabecera de cada pista (resaltado si está activo) → diálogo con las tres
   bandas (frecuencia por botones, ganancia con deslizador por pasos), interruptor de activo/bypass, «Plano» y «Quitar».
+
+
+### 5.2 Ecualizador de consola de cuatro bandas (`cs.eq4`, motor de Ice EQ)
+- 12 parámetros: `lowFreq lowGain lowShape lmFreq lmGain hmFreq hmGain highFreq highGain highShape output bypass`.
+- Cada banda tiene 7 frecuencias fijas:
+  - grave: 30–400 Hz;
+  - medio grave: 75 Hz–1 kHz;
+  - medio agudo: 800 Hz–12,5 kHz;
+  - agudo: 2,5–20 kHz.
+- Ganancias de ±12 dB en pasos de 2 dB. Salida de ±12 dB en pasos de 0,5 dB.
+- La campana es la misma que en `cs.eq3` (Q proporcional). El grave y el agudo pueden ser campana o estante (estante
+  bilineal de pendiente S = 1: ganancia completa en el extremo y la mitad en la esquina).
+- Los cambios se suavizan igual que en `cs.eq3`. Al cambiar de forma, la banda pasa por 0 dB, donde las dos formas
+  son la identidad, así que no suena un clic (prueba `eq4_shape_switch_and_output_changes_are_click_free`).
+- Con 0 dB en todo, la salida es exactamente la entrada.
+- Pruebas: `core/tests/TestEq4.cpp`. La app de Android sigue usando `cs.eq3`. FrostBitten Studio usa `cs.eq4` como Ice EQ.
