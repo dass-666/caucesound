@@ -9,6 +9,7 @@ import com.caucesound.app.audio.AudioGuard
 import com.caucesound.app.audio.NativeEngine
 import com.caucesound.app.data.Cmd
 import com.caucesound.app.data.CommandResult
+import com.caucesound.app.data.Eq3
 import com.caucesound.app.data.ProjectState
 import com.caucesound.app.data.ProjectSummary
 import com.caucesound.app.data.StateParser
@@ -240,6 +241,13 @@ class DawViewModel(app: Application) : AndroidViewModel(app) {
     fun setVolumeLive(id: String, db: Float) { viewModelScope.launch { call(Cmd.setVolume(id, db)) } }
     fun setPanLive(id: String, pan: Float) { viewModelScope.launch { call(Cmd.setPan(id, pan)) } }
     fun commitMixer() { viewModelScope.launch { refresh() } }
+
+    // --- Efectos de pista ---------------------------------------------------------------------------------------
+    fun addEq(trackId: String) = edit(Cmd.addInsert(trackId, Eq3.TYPE))
+    fun removeInsert(insertId: String) = edit(Cmd.removeInsert(insertId))
+    /** Como los deslizadores de mezcla: se aplica al instante (el motor lo suaviza); refrescar al soltar. */
+    fun setInsertParamLive(insertId: String, param: String, value: Float) { viewModelScope.launch { call(Cmd.setInsertParam(insertId, param, value)) } }
+    fun setInsertParam(insertId: String, param: String, value: Float) = edit(Cmd.setInsertParam(insertId, param, value))
 
     // --- Clips --------------------------------------------------------------------------------------------------
     fun selectClip(id: String?) { _selectedClip.value = id }

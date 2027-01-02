@@ -18,6 +18,15 @@
     <string name="delete_track">Eliminar pista</string>
     <string name="duplicate">Duplicar</string>
     <string name="exclusive">exclusivo</string>
+    <string name="eq_active">EQ activo</string>
+    <string name="eq_add">Añadir EQ</string>
+    <string name="eq_add_note">Esta pista no tiene ecualizador. El EQ de 3 bandas tiene frecuencias por pasos y ±12 dB por banda; cuanto más realce o corte, más estrecha es la campana.</string>
+    <string name="eq_flat">Plano</string>
+    <string name="eq_high">Agudo</string>
+    <string name="eq_low">Grave</string>
+    <string name="eq_mid">Medio</string>
+    <string name="eq_remove">Quitar EQ</string>
+    <string name="eq_title">EQ de 3 bandas</string>
     <string name="export">Exportar</string>
     <string name="export_note">Exporta la mezcla completa (con volumen, pan, mute y solo) como WAV. El metrónomo no se incluye.</string>
     <string name="export_wav">Exportar WAV</string>

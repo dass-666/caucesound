@@ -1,6 +1,7 @@
 package com.caucesound.app
 
 import com.caucesound.app.data.Cmd
+import com.caucesound.app.data.Eq3
 import com.caucesound.app.data.MusicTime
 import com.caucesound.app.data.StateParser
 import com.caucesound.app.ui.TimelineGeometry
@@ -40,6 +41,31 @@ class ModelsTest {
         assertEquals(96000L, s.sources["src_a"]!!.frames)
         assertNotNull(s.clip("clp_b"))
         assertNull(s.clip("x"))
+    }
+
+    @Test fun parsesEqInsertFromEngine() {
+        // Salida real de cs::Session::stateJson con un cs.eq3 en la pista (medio a -4 dB)
+        val ins = """[{"bypass":false,"id":"ins_75f037019c91","state":"{\"bypass\":0.0,\"highFreq\":10000.0,\"highGain\":0.0,\"lowFreq\":200.0,\"lowGain\":0.0,\"midFreq\":1500.0,\"midGain\":-4.0}","type":"cs.eq3"}]"""
+        val s = StateParser.state(stateJson.replace("\"inserts\":[]", "\"inserts\":$ins"))!!
+        val eq = s.tracks[0].eq
+        assertNotNull(eq)
+        assertEquals("ins_75f037019c91", eq!!.id)
+        assertEquals(-4f, eq.param("midGain", 0f), 0f)
+        assertEquals(1500f, eq.param("midFreq", 0f), 0f)
+        assertEquals(0f, eq.param(Eq3.BYPASS, 1f), 0f)
+        assertNull(StateParser.state(stateJson)!!.tracks[0].eq)
+    }
+
+    @Test fun eqHelpers() {
+        assertEquals(6f, Eq3.snapGain(5.1f), 0f)
+        assertEquals(-12f, Eq3.snapGain(-40f), 0f)
+        assertEquals("12.5k", Eq3.formatFrequency(12500f))
+        assertEquals("1.5k", Eq3.formatFrequency(1500f))
+        assertEquals("10k", Eq3.formatFrequency(10000f))
+        assertEquals("400", Eq3.formatFrequency(400f))
+        val o = JSONObject(Cmd.setInsertParam("ins_1", "lowGain", 6f))
+        assertEquals("setInsertParam", o.getString("cmd"))
+        assertEquals(6.0, o.getDouble("value"), 1e-9)
     }
 
     @Test fun closedSessionIsNull() {

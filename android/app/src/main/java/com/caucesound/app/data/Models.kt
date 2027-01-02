@@ -30,7 +30,15 @@ data class TrackState(
     val armed: Boolean,
     val color: Long,
     val clips: List<ClipState>,
-)
+    val inserts: List<InsertState> = emptyList(),
+) {
+    val eq: InsertState? get() = inserts.firstOrNull { it.type == Eq3.TYPE }
+}
+
+/** Efecto de una pista. params: valores actuales por id (del estado JSON que guarda el motor). */
+data class InsertState(val id: String, val type: String, val bypass: Boolean, val params: Map<String, Float>) {
+    fun param(id: String, default: Float): Float = params[id] ?: default
+}
 
 data class SourceState(val id: String, val frames: Long, val channels: Int, val origin: String)
 
@@ -109,10 +117,19 @@ object StateParser {
                     c.optDouble("gainDb", 0.0).toFloat(), c.getString("id") in missing,
                 )
             }.sortedBy { it.start }
+            val iArr = t.optJSONArray("inserts") ?: JSONArray()
+            val inserts = (0 until iArr.length()).map { k ->
+                val ins = iArr.getJSONObject(k)
+                val params = mutableMapOf<String, Float>()
+                runCatching { JSONObject(ins.optString("state", "{}")) }.getOrNull()?.let { st ->
+                    for (key in st.keys()) st.optDouble(key, Double.NaN).takeIf { !it.isNaN() }?.let { params[key] = it.toFloat() }
+                }
+                InsertState(ins.getString("id"), ins.optString("type"), ins.optBoolean("bypass"), params)
+            }
             tracks += TrackState(
                 t.getString("id"), t.optString("name"), t.optDouble("volumeDb", 0.0).toFloat(),
                 t.optDouble("pan", 0.0).toFloat(), t.optBoolean("mute"), t.optBoolean("solo"), t.optBoolean("armed"),
-                t.optLong("color", 0xFF4FC3F7), clips,
+                t.optLong("color", 0xFF4FC3F7), clips, inserts,
             )
         }
         return ProjectState(

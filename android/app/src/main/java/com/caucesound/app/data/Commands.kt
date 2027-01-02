@@ -24,6 +24,9 @@ object Cmd {
     fun setMute(id: String, on: Boolean) = c("setMute", "trackId" to id, "on" to on)
     fun setSolo(id: String, on: Boolean) = c("setSolo", "trackId" to id, "on" to on)
     fun setArmed(id: String, on: Boolean) = c("setArmed", "trackId" to id, "on" to on)
+    fun addInsert(trackId: String, type: String) = c("addInsert", "trackId" to trackId, "type" to type)
+    fun removeInsert(id: String) = c("removeInsert", "insertId" to id)
+    fun setInsertParam(id: String, param: String, value: Float) = c("setInsertParam", "insertId" to id, "param" to param, "value" to value.toDouble())
     fun importWav(path: String, trackId: String, at: Long, name: String) =
         c("importWav", "path" to path, "trackId" to trackId, "at" to at, "name" to name)
     fun moveClip(id: String, start: Long, trackId: String?) = c("moveClip", "clipId" to id, "start" to start, "trackId" to trackId)

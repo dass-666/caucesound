@@ -94,6 +94,55 @@ docs/
 ## 5. Interfaz modular de plugins
 
 `cs::AudioProcessor` (efectos) y `cs::Instrument` (instrumentos MIDI) en `core/include/cs/Processor.h`. Las pistas
-tienen una cadena de inserciones persistente en el proyecto (`inserts`: tipo + estado JSON). Hoy solo existe
-`cs.gain` para validar la cadena (prueba `processor_gain_insert_in_chain`). Cómo encajan los plugins propios:
+tienen una cadena de inserciones persistente en el proyecto (`inserts`: tipo + estado JSON). Procesadores integrados:
+`cs.gain` (valida la cadena, prueba `processor_gain_insert_in_chain`) y `cs.eq3`, el ecualizador de tres bandas
+(sección 5.1). Cómo encajan los plugins propios:
 ver [PLUGINS.md](PLUGINS.md). Pendiente: compensación de latencia de inserciones (necesaria para VocalShift, 150 ms).
+
+Comandos de la API para efectos: `addInsert {trackId, type}` (entra en deshacer), `removeInsert {insertId}` (entra en
+deshacer), `setInsertParam {insertId, param, value}` (al instante, como la mezcla: no entra en deshacer, sí se guarda)
+y `processorTypes`. El estado (`state`) de cada inserción viaja en `project.tracks[].inserts[].state`.
+
+### 5.1 Ecualizador de tres bandas (`cs.eq3`)
+
+`core/src/Eq3.cpp`. Tres biquads de campana en cascada (grave → medio → agudo), forma directa II transpuesta en
+`double`, un estado por canal.
+
+| Banda | Frecuencias (Hz) | Ganancia |
+|-------|------------------|----------|
+| Grave (`lowFreq`, `lowGain`) | 50, 100, 200, 300, 400 | -12 a +12 dB, pasos de 2 dB |
+| Medio (`midFreq`, `midGain`) | 400, 800, 1500, 3000, 5000 | ídem |
+| Agudo (`highFreq`, `highGain`) | 5000, 7000, 10000, 12500, 15000 | ídem |
+
+Más `bypass` (0/1). Cualquier valor se ajusta al paso permitido más cercano (frecuencia: el más cercano en octavas).
+
+- **Q proporcional:** ancho = 8 / (|g| + 2) octavas entre los puntos de media ganancia (2 oct a ±2 dB, 0,57 oct a
+  ±12 dB), con compensación de la deformación de la transformada bilineal. El corte es la inversa exacta del realce.
+- **Origen:** es la versión en tiempo real de una referencia en Python aprobada; los coeficientes coinciden con
+  ella a 48 kHz (diferencia < 1e-14, prueba `eq3_coefficients_match_python_reference`). Aquí funciona a cualquier
+  frecuencia de muestreo.
+- **Sin clics:** cada cambio de ajuste (o el bypass) hace una rampa de 20 ms en dB y en octavas; los coeficientes se
+  recalculan cada 16 muestras durante la rampa. La prueba `eq3_parameter_jumps_are_click_free` mide la segunda
+  diferencia de la salida y comprueba que también detectaría el clic de un cambio de golpe.
+- **0 dB = identidad exacta:** con A = 1 numerador y denominador coinciden; en reposo la banda se salta. Con todo a
+  0 dB o en bypass la salida es la entrada bit a bit.
+- **Tiempo real:** `process()` no reserva memoria ni bloquea (prueba con el contador de reservas); los ajustes llegan
+  por atómicos. Una entrada NaN/inf no deja el filtro inservible.
+- **Interfaz Android:** botón «EQ» en la cabecera de cada pista (resaltado si está activo) → diálogo con las tres
+  bandas (frecuencia por botones, ganancia con deslizador por pasos), interruptor de activo/bypass, «Plano» y «Quitar».
+
+
+### 5.2 Ecualizador de consola de cuatro bandas (`cs.eq4`, motor de Ice EQ)
+- 12 parámetros: `lowFreq lowGain lowShape lmFreq lmGain hmFreq hmGain highFreq highGain highShape output bypass`.
+- Cada banda tiene 7 frecuencias fijas:
+  - grave: 30–400 Hz;
+  - medio grave: 75 Hz–1 kHz;
+  - medio agudo: 800 Hz–12,5 kHz;
+  - agudo: 2,5–20 kHz.
+- Ganancias de ±12 dB en pasos de 2 dB. Salida de ±12 dB en pasos de 0,5 dB.
+- La campana es la misma que en `cs.eq3` (Q proporcional). El grave y el agudo pueden ser campana o estante (estante
+  bilineal de pendiente S = 1: ganancia completa en el extremo y la mitad en la esquina).
+- Los cambios se suavizan igual que en `cs.eq3`. Al cambiar de forma, la banda pasa por 0 dB, donde las dos formas
+  son la identidad, así que no suena un clic (prueba `eq4_shape_switch_and_output_changes_are_click_free`).
+- Con 0 dB en todo, la salida es exactamente la entrada.
+- Pruebas: `core/tests/TestEq4.cpp`. La app de Android sigue usando `cs.eq3`. FrostBitten Studio usa `cs.eq4` como Ice EQ.
